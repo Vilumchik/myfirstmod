@@ -1,0 +1,117 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "mound": "mymod:block/leafcutter_mound",
+    "hole": "mymod:block/ant_soil",
+    "particle": "mymod:block/leafcutter_mound"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        4,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mound"
+        },
+        "south": {
+          "texture": "#mound"
+        },
+        "east": {
+          "texture": "#mound"
+        },
+        "west": {
+          "texture": "#mound"
+        },
+        "up": {
+          "texture": "#mound"
+        },
+        "down": {
+          "texture": "#mound"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        4,
+        3
+      ],
+      "to": [
+        13,
+        8,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mound"
+        },
+        "south": {
+          "texture": "#mound"
+        },
+        "east": {
+          "texture": "#mound"
+        },
+        "west": {
+          "texture": "#mound"
+        },
+        "up": {
+          "texture": "#mound"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        8,
+        5
+      ],
+      "to": [
+        11,
+        10,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mound"
+        },
+        "south": {
+          "texture": "#mound"
+        },
+        "east": {
+          "texture": "#mound"
+        },
+        "west": {
+          "texture": "#mound"
+        },
+        "up": {
+          "texture": "#mound"
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        9.6,
+        6.5
+      ],
+      "to": [
+        9.5,
+        10.2,
+        9.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#hole"
+        }
+      }
+    }
+  ]
+}

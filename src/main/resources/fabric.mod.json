@@ -2,10 +2,10 @@
 	"schemaVersion": 1,
 	"id": "mymod",
 	"version": "${version}",
-	"name": "mymod",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"name": "MyFirstMod — Ant Colonies",
+	"description": "Adds realistic ant colonies with 3 competing species (Harvester, Pharaoh, Leafcutter), underground chambered anthills, nuptial flights, Formicariums, ant squads, Chitin Ant Claws, and stackable Ant Antibiotics.",
 	"authors": [
-		"Me!"
+		"Vilumchik"
 	],
 	"contact": {
 		"homepage": "https://fabricmc.net/",

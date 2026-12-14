@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C C",
+    "CSC",
+    " S "
+  ],
+  "key": {
+    "C": {
+      "item": "mymod:chitin"
+    },
+    "S": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "id": "mymod:ant_claws",
+    "count": 1
+  }
+}

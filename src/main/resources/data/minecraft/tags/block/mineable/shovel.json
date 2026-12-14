@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "mymod:harvester_mound",
+    "mymod:pharaoh_mound",
+    "mymod:leafcutter_mound",
+    "mymod:ant_soil",
+    "mymod:ant_trash",
+    "mymod:ant_food_storage",
+    "mymod:ant_fungus"
+  ]
+}

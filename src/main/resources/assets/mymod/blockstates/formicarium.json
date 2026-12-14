@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mymod:block/formicarium"
+    },
+    "facing=east": {
+      "model": "mymod:block/formicarium",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mymod:block/formicarium",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mymod:block/formicarium",
+      "y": 270
+    }
+  }
+}
