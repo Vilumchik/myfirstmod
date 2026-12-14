@@ -143,8 +143,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 			ColonyData colony = ColonyManager.get(level).createColony(
 					tubeSpecies, ColonyLoyalty.FORMICARIUM, player.getUUID(), this.worldPosition, true);
 			colony.setQueenCount(1);
-			colony.setWorkerCount(4); // Founding nanitic workers!
-			colony.setSoldierCount(1);
+			colony.setWorkerCount(4); // Founding workers!
+			colony.setSoldierCount(2); // Initial guards so combat squad works immediately!
 			colony.setEggs(3);
 			colony.setLarvae(2);
 			colony.setFoodStored(60);
@@ -158,7 +158,9 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 			this.hasColony = true;
 			syncFromColony(colony);
 
-			TestTubeItem.clearQueen(tubeStack);
+			if (!player.isCreative()) {
+				TestTubeItem.clearQueen(tubeStack);
+			}
 			syncToClients();
 			player.displayClientMessage(Component.translatable("message.mymod.queen_settled_formicarium",
 					Component.translatable(tubeSpecies.translationKey())), true);
@@ -248,16 +250,21 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		int deployWorkers;
 		int deploySoldiers;
 		if (mode == SquadMode.GATHER) {
-			deployWorkers = Math.min(5, workersAvailable);
-			deploySoldiers = Math.min(1, soldiersAvailable);
+			// Gather squad: STRICTLY Workers only!
+			deployWorkers = Math.min(6, workersAvailable);
+			deploySoldiers = 0;
+			if (deployWorkers <= 0) {
+				player.displayClientMessage(Component.translatable("message.mymod.no_workers_to_dispatch"), true);
+				return;
+			}
 		} else {
-			deploySoldiers = Math.min(5, soldiersAvailable);
-			deployWorkers = Math.min(3, Math.max(0, workersAvailable - 1));
-		}
-
-		if (deployWorkers + deploySoldiers <= 0) {
-			player.displayClientMessage(Component.translatable("message.mymod.no_ants_to_dispatch"), true);
-			return;
+			// Combat squad: STRICTLY Soldiers only!
+			deploySoldiers = Math.min(6, soldiersAvailable);
+			deployWorkers = 0;
+			if (deploySoldiers <= 0) {
+				player.displayClientMessage(Component.translatable("message.mymod.no_soldiers_to_dispatch"), true);
+				return;
+			}
 		}
 
 		colony.setWorkerCount(workersAvailable - deployWorkers);

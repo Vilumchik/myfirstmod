@@ -47,6 +47,7 @@ import vilum.firstmod.entity.ai.AntForageAndWorkGoal;
 import vilum.firstmod.entity.ai.AntNuptialFlightGoal;
 import vilum.firstmod.entity.ai.AntSpeciesCompetitionGoal;
 import vilum.firstmod.entity.ai.AntSquadCombatGoal;
+import vilum.firstmod.entity.ai.AntSquadCombatTargetGoal;
 import vilum.firstmod.entity.ai.AntSquadGatherGoal;
 import vilum.firstmod.registry.ModItems;
 
@@ -124,8 +125,9 @@ public class AntEntity extends PathfinderMob {
 		this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0f));
 		this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 
-		this.targetSelector.addGoal(1, new AntColonyDefenseGoal(this));
-		this.targetSelector.addGoal(2, new AntSpeciesCompetitionGoal(this));
+		this.targetSelector.addGoal(1, new AntSquadCombatTargetGoal(this));
+		this.targetSelector.addGoal(2, new AntColonyDefenseGoal(this));
+		this.targetSelector.addGoal(3, new AntSpeciesCompetitionGoal(this));
 	}
 
 	@Override

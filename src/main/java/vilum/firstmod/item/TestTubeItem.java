@@ -30,7 +30,7 @@ import java.util.List;
 
 /**
  * Myrmecology Test Tube Incubator (Пробірка-інкубатор):
- * 1. Right-click a wild wingless fertilized Queen after nuptial flight to catch her.
+ * 1. Right-click a wild wingless fertilized Queen after nuptial flight to catch her (works in BOTH Survival & Creative!).
  * 2. Right-click an empty Formicarium to settle her with maximum (FORMICARIUM) loyalty.
  * 3. Shift + Right-click on soil/sand outdoors to found a player-created anthill (PLAYER_ANTHILL loyalty).
  */
@@ -74,7 +74,8 @@ public class TestTubeItem extends Item {
 		if (!(target instanceof AntEntity ant)) {
 			return InteractionResult.PASS;
 		}
-		if (hasQueen(stack)) {
+		ItemStack realStack = player.getItemInHand(hand);
+		if (hasQueen(realStack)) {
 			if (!player.level().isClientSide) {
 				player.displayClientMessage(Component.translatable("message.mymod.tube_already_full"), true);
 			}
@@ -83,14 +84,18 @@ public class TestTubeItem extends Item {
 		if (ant.canBeCaughtInTestTube()) {
 			if (!player.level().isClientSide) {
 				ItemStack filled = createFilled(ant.getSpecies());
-				if (stack.getCount() == 1) {
-					setQueen(stack, ant.getSpecies());
+				if (realStack.getCount() == 1) {
+					// Directly replace the real hand stack so it works in BOTH Creative and Survival!
+					player.setItemInHand(hand, filled);
 				} else {
-					stack.shrink(1);
+					if (!player.isCreative()) {
+						realStack.shrink(1);
+					}
 					if (!player.getInventory().add(filled)) {
 						player.drop(filled, false);
 					}
 				}
+				player.inventoryMenu.broadcastChanges();
 				ant.discard();
 				player.level().playSound(null, player.blockPosition(), SoundEvents.BOTTLE_FILL_DRAGONBREATH, SoundSource.PLAYERS, 0.7f, 1.4f);
 				player.displayClientMessage(Component.translatable("message.mymod.queen_caught",
@@ -121,7 +126,6 @@ public class TestTubeItem extends Item {
 		BlockState ground = level.getBlockState(clickedPos);
 		BlockPos moundPos = clickedPos.above();
 
-		// Only found an outdoor anthill on natural soil/sand with room above
 		if (!(ground.is(BlockTags.DIRT) || ground.is(BlockTags.SAND) || ground.is(BlockTags.TERRACOTTA))) {
 			return InteractionResult.PASS;
 		}
@@ -136,7 +140,9 @@ public class TestTubeItem extends Item {
 
 		if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
 			AntHillStructureBuilder.buildAnthill(serverLevel, moundPos, species, ColonyLoyalty.PLAYER_ANTHILL, player.getUUID(), serverLevel.random);
-			clearQueen(stack);
+			if (!player.isCreative()) {
+				clearQueen(stack);
+			}
 			serverLevel.playSound(null, moundPos, SoundEvents.GRAVEL_PLACE, SoundSource.BLOCKS, 1.0f, 1.0f);
 			player.displayClientMessage(Component.translatable("message.mymod.player_anthill_founded",
 					Component.translatable(species.translationKey())), true);

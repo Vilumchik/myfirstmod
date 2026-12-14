@@ -39,7 +39,12 @@ public class AntHillFeature extends Feature<AntHillFeature.Config> {
 		if (!isValidGround(ground) || !level.getBlockState(origin).canBeReplaced()) {
 			return false;
 		}
-		if (origin.getY() < level.getMinBuildHeight() + 16) {
+		if (origin.getY() < level.getMinBuildHeight() + 18) {
+			return false;
+		}
+		// Reject steep cliff edges where terrain drops dramatically nearby
+		int minSurroundingY = AntHillStructureBuilder.findMinSurfaceY(level, origin, 6);
+		if (origin.getY() - minSurroundingY > 5) {
 			return false;
 		}
 		// Verify underground isn't open water/cave

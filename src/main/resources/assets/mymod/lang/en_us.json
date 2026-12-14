@@ -61,7 +61,7 @@
   "gui.mymod.anti_short": "Anti: %s",
 
   "message.mymod.nuptial_flight_started": "Winged ants are swarming in the air — nuptial flight has begun!",
-  "message.mymod.antflight_command_ok": "Nuptial flight started! %s princesses and %s males emerged from %s wild anthills. Wait for princesses to mate, land, and shed their wings!",
+  "message.mymod.antflight_command_ok": "Nuptial flight started! %s winged ants will emerge in waves over the next minute from %s wild anthills. Watch the sky and catch wingless landed queens with a Test Tube!",
   "message.mymod.antflight_no_colonies": "No wild anthills found within 128 blocks! Approach a wild anthill or spawn one with /anthill harvester medium.",
   "message.mymod.anthill_spawned": "Generated anthill: %s (%s) at (%s, %s, %s)!",
   "message.mymod.anthill_status": "%s [%s] (%s) | Food: %s | Brood: %s",
@@ -78,6 +78,8 @@
   "message.mymod.antibiotic_not_ready": "Antibiotics not ready (%s%% / 25%%). Keep feeding the colony!",
   "message.mymod.antibiotic_collected": "Collected a bottle of Ant Antibiotics!",
   "message.mymod.no_ants_to_dispatch": "Not enough ants inside the Formicarium to dispatch a squad!",
+  "message.mymod.no_workers_to_dispatch": "No worker ants available inside the Formicarium for gathering!",
+  "message.mymod.no_soldiers_to_dispatch": "No soldier ants available inside the Formicarium for combat!",
   "message.mymod.squad_dispatched": "Dispatched a squad of %s ants (%s)!",
   "message.mymod.squad_recalled": "Recalled %s ants back to the Formicarium.",
   "message.mymod.squad_target_set": "Combat squad (%s ants) targeting enemy!"
