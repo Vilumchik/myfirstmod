@@ -1,0 +1,251 @@
+package vilum.firstmod.entity.ai;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+import vilum.firstmod.block.entity.FormicariumBlockEntity;
+import vilum.firstmod.colony.AntSpecies;
+import vilum.firstmod.colony.ColonyData;
+import vilum.firstmod.colony.ColonyLoyalty;
+import vilum.firstmod.colony.SquadMode;
+import vilum.firstmod.entity.AntEntity;
+
+import java.util.EnumSet;
+import java.util.List;
+
+/**
+ * Formicarium Gather Squad AI:
+ * Picks up dropped items + harvests mature crops, flowers, seeds, mushrooms, sweet berries, and leaves
+ * matching the player's filter slot (or any of those if no filter is set) and returns them to the Formicarium!
+ */
+public class AntSquadGatherGoal extends Goal {
+	private final AntEntity ant;
+	private ItemEntity targetItem;
+	private BlockPos targetHarvestPos;
+	private int searchCooldown = 0;
+
+	public AntSquadGatherGoal(AntEntity ant) {
+		this.ant = ant;
+		this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+	}
+
+	@Override
+	public boolean canUse() {
+		return ant.getLoyalty() == ColonyLoyalty.FORMICARIUM
+				&& ant.getSquadMode() == SquadMode.GATHER
+				&& ant.getHomePos() != null;
+	}
+
+	@Override
+	public boolean canContinueToUse() {
+		return canUse();
+	}
+
+	@Override
+	public void tick() {
+		if (!(ant.level() instanceof ServerLevel serverLevel)) {
+			return;
+		}
+		BlockPos home = ant.getHomePos();
+		if (home == null) {
+			return;
+		}
+
+		// 1. Return carried item to Formicarium
+		if (!ant.getCarryingItem().isEmpty()) {
+			if (ant.blockPosition().distSqr(home) <= 4.5) {
+				if (serverLevel.getBlockEntity(home) instanceof FormicariumBlockEntity formicarium) {
+					ItemStack remainder = formicarium.depositGatheredItem(ant.getCarryingItem());
+					ant.setCarryingItem(remainder);
+					ant.playSound(SoundEvents.ITEM_PICKUP, 0.25f, 1.5f);
+				} else {
+					ant.spawnAtLocation(ant.getCarryingItem());
+					ant.setCarryingItem(ItemStack.EMPTY);
+				}
+			} else if (ant.getNavigation().isDone()) {
+				ant.getNavigation().moveTo(home.getX() + 0.5, home.getY() + 0.5, home.getZ() + 0.5, 1.15);
+			}
+			return;
+		}
+
+		ColonyData colony = ant.getColony(serverLevel);
+		Item filterItem = resolveFilterItem(colony);
+
+		// 2. Pick up matching dropped items
+		if (this.targetItem == null || !this.targetItem.isAlive()) {
+			List<ItemEntity> drops = serverLevel.getEntitiesOfClass(
+					ItemEntity.class,
+					ant.getBoundingBox().inflate(22.0),
+					e -> e.isAlive() && !e.getItem().isEmpty() && matchesFilter(e.getItem(), filterItem)
+			);
+			this.targetItem = drops.isEmpty() ? null : drops.get(0);
+		}
+		if (this.targetItem != null) {
+			if (ant.distanceToSqr(this.targetItem) <= 2.5) {
+				ItemStack taken = this.targetItem.getItem().split(Math.min(4, this.targetItem.getItem().getCount()));
+				if (this.targetItem.getItem().isEmpty()) {
+					this.targetItem.discard();
+				}
+				ant.setCarryingItem(taken);
+				this.targetItem = null;
+				return;
+			}
+			if (ant.getNavigation().isDone()) {
+				ant.getNavigation().moveTo(this.targetItem, 1.15);
+			}
+			return;
+		}
+
+		// 3. Harvest mature crops, flowers, mushrooms, berries, grass (seeds), and leaves
+		if (this.targetHarvestPos != null && !isHarvestable(serverLevel.getBlockState(this.targetHarvestPos), filterItem)) {
+			this.targetHarvestPos = null;
+		}
+		if (this.targetHarvestPos == null && this.searchCooldown <= 0) {
+			this.searchCooldown = 25;
+			this.targetHarvestPos = findHarvestableBlock(serverLevel, home, filterItem);
+		} else if (this.searchCooldown > 0) {
+			this.searchCooldown--;
+		}
+
+		if (this.targetHarvestPos != null) {
+			if (ant.blockPosition().distSqr(this.targetHarvestPos) <= 4.5) {
+				ItemStack harvested = performHarvest(serverLevel, this.targetHarvestPos, filterItem);
+				if (!harvested.isEmpty()) {
+					ant.setCarryingItem(harvested);
+				}
+				this.targetHarvestPos = null;
+			} else if (ant.getNavigation().isDone()) {
+				ant.getNavigation().moveTo(this.targetHarvestPos.getX() + 0.5, this.targetHarvestPos.getY(), this.targetHarvestPos.getZ() + 0.5, 1.1);
+			}
+		} else if (ant.blockPosition().distSqr(home) > 256.0 && ant.getNavigation().isDone()) {
+			ant.getNavigation().moveTo(home.getX() + 0.5, home.getY() + 0.5, home.getZ() + 0.5, 1.0);
+		}
+	}
+
+	@Nullable
+	private Item resolveFilterItem(@Nullable ColonyData colony) {
+		if (colony == null || colony.getGatherTargetItem() == null) {
+			return null;
+		}
+		ResourceLocation id = colony.getGatherTargetItem();
+		return BuiltInRegistries.ITEM.containsKey(id) ? BuiltInRegistries.ITEM.get(id) : null;
+	}
+
+	private boolean matchesFilter(ItemStack stack, @Nullable Item filterItem) {
+		if (filterItem == null) {
+			return true;
+		}
+		return stack.is(filterItem);
+	}
+
+	private boolean isHarvestable(BlockState state, @Nullable Item filterItem) {
+		Block block = state.getBlock();
+		if (block instanceof CropBlock crop && crop.isMaxAge(state)) {
+			return filterItem == null || blockMatchesExpectedDrop(block, filterItem);
+		}
+		if (block instanceof SweetBerryBushBlock && state.getValue(SweetBerryBushBlock.AGE) >= 2) {
+			return filterItem == null || filterItem == Items.SWEET_BERRIES;
+		}
+		if (state.is(BlockTags.FLOWERS) || block == Blocks.BROWN_MUSHROOM || block == Blocks.RED_MUSHROOM) {
+			return filterItem == null || block.asItem() == filterItem;
+		}
+		if ((block == Blocks.SHORT_GRASS || block == Blocks.TALL_GRASS) && (filterItem == null || filterItem == Items.WHEAT_SEEDS)) {
+			return true;
+		}
+		if (state.is(BlockTags.LEAVES)) {
+			if (filterItem != null) {
+				return block.asItem() == filterItem;
+			}
+			return ant.getSpecies() == AntSpecies.LEAFCUTTER;
+		}
+		return false;
+	}
+
+	private boolean blockMatchesExpectedDrop(Block block, Item filterItem) {
+		if (block == Blocks.WHEAT) return filterItem == Items.WHEAT || filterItem == Items.WHEAT_SEEDS;
+		if (block == Blocks.CARROTS) return filterItem == Items.CARROT;
+		if (block == Blocks.POTATOES) return filterItem == Items.POTATO;
+		if (block == Blocks.BEETROOTS) return filterItem == Items.BEETROOT || filterItem == Items.BEETROOT_SEEDS;
+		return block.asItem() == filterItem;
+	}
+
+	private ItemStack performHarvest(ServerLevel level, BlockPos pos, @Nullable Item filterItem) {
+		BlockState state = level.getBlockState(pos);
+		Block block = state.getBlock();
+
+		if (block instanceof CropBlock crop && crop.isMaxAge(state)) {
+			List<ItemStack> drops = Block.getDrops(state, level, pos, null, ant, ItemStack.EMPTY);
+			// Replant at age 0!
+			level.setBlock(pos, crop.getStateForAge(0), Block.UPDATE_ALL);
+			ant.playSound(SoundEvents.CROP_BREAK, 0.35f, 1.3f);
+			ItemStack carry = ItemStack.EMPTY;
+			for (ItemStack drop : drops) {
+				if (carry.isEmpty() && matchesFilter(drop, filterItem)) {
+					carry = drop.copy();
+				} else if (!drop.isEmpty()) {
+					Block.popResource(level, pos, drop);
+				}
+			}
+			return carry.isEmpty() && !drops.isEmpty() ? drops.get(0) : carry;
+		}
+
+		if (block instanceof SweetBerryBushBlock && state.getValue(SweetBerryBushBlock.AGE) >= 2) {
+			int count = state.getValue(SweetBerryBushBlock.AGE) == 3 ? 2 : 1;
+			level.setBlock(pos, state.setValue(SweetBerryBushBlock.AGE, 1), Block.UPDATE_ALL);
+			ant.playSound(SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, 0.4f, 1.2f);
+			return new ItemStack(Items.SWEET_BERRIES, count);
+		}
+
+		if (state.is(BlockTags.FLOWERS) || block == Blocks.BROWN_MUSHROOM || block == Blocks.RED_MUSHROOM) {
+			ItemStack stack = new ItemStack(block.asItem());
+			level.destroyBlock(pos, false);
+			return stack;
+		}
+
+		if (block == Blocks.SHORT_GRASS || block == Blocks.TALL_GRASS) {
+			level.destroyBlock(pos, false);
+			return new ItemStack(Items.WHEAT_SEEDS);
+		}
+
+		if (state.is(BlockTags.LEAVES)) {
+			ItemStack stack = new ItemStack(block.asItem());
+			level.destroyBlock(pos, false);
+			return stack;
+		}
+		return ItemStack.EMPTY;
+	}
+
+	@Nullable
+	private BlockPos findHarvestableBlock(ServerLevel level, BlockPos center, @Nullable Item filterItem) {
+		BlockPos best = null;
+		double bestDist = Double.MAX_VALUE;
+		for (int i = 0; i < 48; i++) {
+			int dx = level.random.nextInt(33) - 16;
+			int dy = level.random.nextInt(9) - 3;
+			int dz = level.random.nextInt(33) - 16;
+			BlockPos pos = center.offset(dx, dy, dz);
+			if (isHarvestable(level.getBlockState(pos), filterItem)) {
+				double d = ant.blockPosition().distSqr(pos);
+				if (d < bestDist) {
+					bestDist = d;
+					best = pos;
+				}
+			}
+		}
+		return best;
+	}
+}

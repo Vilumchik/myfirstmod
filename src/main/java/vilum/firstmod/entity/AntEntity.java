@@ -1,0 +1,538 @@
+package vilum.firstmod.entity;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+import vilum.firstmod.colony.AntCaste;
+import vilum.firstmod.colony.AntSpecies;
+import vilum.firstmod.colony.ColonyData;
+import vilum.firstmod.colony.ColonyLoyalty;
+import vilum.firstmod.colony.ColonyManager;
+import vilum.firstmod.colony.SquadMode;
+import vilum.firstmod.entity.ai.AntColonyDefenseGoal;
+import vilum.firstmod.entity.ai.AntForageAndWorkGoal;
+import vilum.firstmod.entity.ai.AntNuptialFlightGoal;
+import vilum.firstmod.entity.ai.AntSpeciesCompetitionGoal;
+import vilum.firstmod.entity.ai.AntSquadCombatGoal;
+import vilum.firstmod.entity.ai.AntSquadGatherGoal;
+import vilum.firstmod.registry.ModItems;
+
+import java.util.List;
+import java.util.UUID;
+
+public class AntEntity extends PathfinderMob {
+	public static final int ROLE_FORAGER = 0;
+	public static final int ROLE_NURSE = 1;
+	public static final int ROLE_CLEANER = 2;
+
+	private static final EntityDataAccessor<Integer> DATA_SPECIES =
+			SynchedEntityData.defineId(AntEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_CASTE =
+			SynchedEntityData.defineId(AntEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_LOYALTY =
+			SynchedEntityData.defineId(AntEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Boolean> DATA_HAS_WINGS =
+			SynchedEntityData.defineId(AntEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Boolean> DATA_FERTILIZED =
+			SynchedEntityData.defineId(AntEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<ItemStack> DATA_CARRYING_ITEM =
+			SynchedEntityData.defineId(AntEntity.class, EntityDataSerializers.ITEM_STACK);
+	private static final EntityDataAccessor<Integer> DATA_SQUAD_MODE =
+			SynchedEntityData.defineId(AntEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_ROLE =
+			SynchedEntityData.defineId(AntEntity.class, EntityDataSerializers.INT);
+
+	@Nullable
+	private UUID colonyId;
+	@Nullable
+	private UUID ownerUuid;
+	@Nullable
+	private BlockPos homePos;
+	private int fertilizedDespawnTicks = -1;
+	private int maleLifespanTicks = -1;
+	private int attackCooldownTicks = 0;
+
+	public AntEntity(EntityType<? extends PathfinderMob> type, Level level) {
+		super(type, level);
+		this.xpReward = 1;
+	}
+
+	public static AttributeSupplier.Builder createAttributes() {
+		return Mob.createMobAttributes()
+				.add(Attributes.MAX_HEALTH, 6.0)
+				.add(Attributes.MOVEMENT_SPEED, 0.28)
+				.add(Attributes.ATTACK_DAMAGE, 2.0)
+				.add(Attributes.FOLLOW_RANGE, 20.0)
+				.add(Attributes.ARMOR, 1.0);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(DATA_SPECIES, AntSpecies.HARVESTER.ordinal());
+		builder.define(DATA_CASTE, AntCaste.WORKER.ordinal());
+		builder.define(DATA_LOYALTY, ColonyLoyalty.WILD.ordinal());
+		builder.define(DATA_HAS_WINGS, false);
+		builder.define(DATA_FERTILIZED, false);
+		builder.define(DATA_CARRYING_ITEM, ItemStack.EMPTY);
+		builder.define(DATA_SQUAD_MODE, SquadMode.IDLE.ordinal());
+		builder.define(DATA_ROLE, ROLE_FORAGER);
+	}
+
+	@Override
+	protected void registerGoals() {
+		this.goalSelector.addGoal(0, new FloatGoal(this));
+		this.goalSelector.addGoal(1, new AntNuptialFlightGoal(this));
+		this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.25, true));
+		this.goalSelector.addGoal(3, new AntSquadCombatGoal(this));
+		this.goalSelector.addGoal(4, new AntSquadGatherGoal(this));
+		this.goalSelector.addGoal(5, new AntForageAndWorkGoal(this));
+		this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.85));
+		this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0f));
+		this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+
+		this.targetSelector.addGoal(1, new AntColonyDefenseGoal(this));
+		this.targetSelector.addGoal(2, new AntSpeciesCompetitionGoal(this));
+	}
+
+	@Override
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
+										MobSpawnType spawnType, @Nullable SpawnGroupData spawnData) {
+		SpawnGroupData result = super.finalizeSpawn(level, difficulty, spawnType, spawnData);
+		applyCasteAndSpeciesAttributes();
+		return result;
+	}
+
+	public void configure(AntSpecies species, AntCaste caste, ColonyLoyalty loyalty,
+						  @Nullable UUID colonyId, @Nullable UUID ownerUuid, @Nullable BlockPos homePos) {
+		setSpecies(species);
+		setCaste(caste);
+		setLoyalty(loyalty);
+		this.colonyId = colonyId;
+		this.ownerUuid = ownerUuid;
+		this.homePos = homePos;
+		setHasWings(caste.wingedByDefault());
+		if (caste == AntCaste.WORKER) {
+			int r = this.random.nextInt(10);
+			setRole(r < 6 ? ROLE_FORAGER : (r < 8 ? ROLE_NURSE : ROLE_CLEANER));
+		}
+		if (caste == AntCaste.ALATE_MALE) {
+			this.maleLifespanTicks = 2400;
+		}
+		applyCasteAndSpeciesAttributes();
+		this.setHealth(this.getMaxHealth());
+	}
+
+	public void applyCasteAndSpeciesAttributes() {
+		AntSpecies species = getSpecies();
+		AntCaste caste = getCaste();
+
+		double speedMult = species == AntSpecies.PHARAOH ? 1.18 : (species == AntSpecies.LEAFCUTTER ? 1.04 : 1.0);
+		double hpMult = species == AntSpecies.PHARAOH ? 0.80 : (species == AntSpecies.LEAFCUTTER ? 1.15 : 1.05);
+		double dmgMult = species == AntSpecies.LEAFCUTTER ? 1.25 : (species == AntSpecies.PHARAOH ? 0.85 : 1.10);
+
+		AttributeInstance maxHp = getAttribute(Attributes.MAX_HEALTH);
+		if (maxHp != null) {
+			maxHp.setBaseValue(Math.max(3.0, Math.round(caste.maxHealth() * hpMult)));
+		}
+		AttributeInstance dmg = getAttribute(Attributes.ATTACK_DAMAGE);
+		if (dmg != null) {
+			dmg.setBaseValue(Math.max(1.0, caste.attackDamage() * dmgMult));
+		}
+		AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
+		if (speed != null) {
+			speed.setBaseValue(caste.movementSpeed() * speedMult);
+		}
+		AttributeInstance armor = getAttribute(Attributes.ARMOR);
+		if (armor != null) {
+			armor.setBaseValue(caste == AntCaste.SOLDIER ? 4.0 : (caste == AntCaste.QUEEN ? 3.0 : 1.0));
+		}
+		refreshDimensions();
+	}
+
+	@Override
+	protected EntityDimensions getDefaultDimensions(Pose pose) {
+		AntSpecies species = getSpecies();
+		AntCaste caste = getCaste();
+		float scale = species.sizeScale();
+		return EntityDimensions.scalable(caste.width() * scale, caste.height() * scale);
+	}
+
+	@Override
+	public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+		super.onSyncedDataUpdated(key);
+		if (DATA_SPECIES.equals(key) || DATA_CASTE.equals(key)) {
+			refreshDimensions();
+		}
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (this.attackCooldownTicks > 0) {
+			this.attackCooldownTicks--;
+		}
+		if (!this.level().isClientSide) {
+			if (this.maleLifespanTicks > 0) {
+				this.maleLifespanTicks--;
+				if (this.maleLifespanTicks == 0) {
+					this.hurt(this.damageSources().starve(), 100.0f);
+				}
+			}
+			// Fertilized wild wandering queens despawn cleanly without spawning wild anthills!
+			if (isFertilized() && this.colonyId == null) {
+				if (this.fertilizedDespawnTicks < 0) {
+					this.fertilizedDespawnTicks = 6000;
+				}
+				this.fertilizedDespawnTicks--;
+				if (this.fertilizedDespawnTicks == 0) {
+					this.discard();
+				}
+			}
+			// Enforce Formicarium absolute loyalty: never target any player
+			if (getLoyalty() == ColonyLoyalty.FORMICARIUM && getTarget() instanceof Player) {
+				setTarget(null);
+			}
+		}
+	}
+
+	@Override
+	public boolean hurt(DamageSource source, float amount) {
+		boolean damaged = super.hurt(source, amount);
+		if (damaged && !this.level().isClientSide && this.level() instanceof ServerLevel serverLevel) {
+			Entity attacker = source.getEntity();
+			if (attacker instanceof Player player && !player.isCreative() && !player.isSpectator()) {
+				ColonyLoyalty loyalty = getLoyalty();
+				if (loyalty == ColonyLoyalty.WILD) {
+					// Wild colonies immediately aggro when ANY ant is hit
+					alertColonyAgainst(serverLevel, player, 2400L);
+				} else if (loyalty == ColonyLoyalty.PLAYER_ANTHILL) {
+					// Player-founded anthill tolerates 1 non-lethal hit! Only aggros on death (see die())
+					if (getTarget() == player) {
+						setTarget(null);
+					}
+				} else if (loyalty == ColonyLoyalty.FORMICARIUM) {
+					// Formicarium ants NEVER attack the player
+					setTarget(null);
+				}
+			} else if (attacker instanceof LivingEntity living && !(attacker instanceof Player)) {
+				if (getLoyalty() != ColonyLoyalty.FORMICARIUM || living != getOwner(serverLevel)) {
+					if (getCaste() != AntCaste.ALATE_MALE && getCaste() != AntCaste.ALATE_PRINCESS) {
+						setTarget(living);
+					}
+				}
+			}
+		}
+		return damaged;
+	}
+
+	@Override
+	public void die(DamageSource damageSource) {
+		super.die(damageSource);
+		if (!this.level().isClientSide && this.level() instanceof ServerLevel serverLevel) {
+			Entity killer = damageSource.getEntity();
+			if (killer instanceof Player player && !player.isCreative() && !player.isSpectator()) {
+				ColonyLoyalty loyalty = getLoyalty();
+				if (loyalty == ColonyLoyalty.WILD || loyalty == ColonyLoyalty.PLAYER_ANTHILL) {
+					// Killing an ant turns BOTH wild and player-founded outdoor colonies hostile!
+					alertColonyAgainst(serverLevel, player, 3600L);
+				}
+			}
+			// Drop carried item if any
+			ItemStack carried = getCarryingItem();
+			if (!carried.isEmpty()) {
+				spawnAtLocation(carried.copy());
+				setCarryingItem(ItemStack.EMPTY);
+			}
+		}
+	}
+
+	@Override
+	protected void dropCustomDeathLoot(ServerLevel level, DamageSource damageSource, boolean recentlyHit) {
+		super.dropCustomDeathLoot(level, damageSource, recentlyHit);
+		float chance = getCaste().chitinDropChance();
+		int lootingLevel = 0;
+		if (damageSource.getEntity() instanceof LivingEntity attacker) {
+			ItemStack weapon = attacker.getMainHandItem();
+			var enchantRegistry = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+			var lootingHolder = enchantRegistry.get(Enchantments.LOOTING);
+			if (lootingHolder.isPresent()) {
+				lootingLevel = EnchantmentHelper.getItemEnchantmentLevel(lootingHolder.get(), weapon);
+			}
+		}
+		float finalChance = Math.min(1.0f, chance + lootingLevel * 0.03f);
+		if (this.random.nextFloat() < finalChance) {
+			int count = (getCaste() == AntCaste.QUEEN && this.random.nextFloat() < 0.35f) ? 2 : 1;
+			spawnAtLocation(new ItemStack(ModItems.CHITIN, count));
+		}
+	}
+
+	public void alertColonyAgainst(ServerLevel level, Player player, long durationTicks) {
+		if (getLoyalty() == ColonyLoyalty.FORMICARIUM) {
+			return;
+		}
+		if (this.colonyId != null) {
+			ColonyManager.get(level).markPlayerHostile(this.colonyId, player.getUUID(), level.getGameTime(), durationTicks);
+		}
+		List<AntEntity> nearby = level.getEntitiesOfClass(AntEntity.class, this.getBoundingBox().inflate(14.0));
+		for (AntEntity mate : nearby) {
+			if (mate.isSameColony(this) && mate.getLoyalty() != ColonyLoyalty.FORMICARIUM
+					&& mate.getCaste() != AntCaste.ALATE_MALE && mate.getCaste() != AntCaste.ALATE_PRINCESS) {
+				mate.setTarget(player);
+			}
+		}
+	}
+
+	public boolean isSameColony(AntEntity other) {
+		if (this.colonyId != null && other.colonyId != null) {
+			return this.colonyId.equals(other.colonyId);
+		}
+		return this.colonyId == null && other.colonyId == null
+				&& this.getSpecies() == other.getSpecies()
+				&& this.getLoyalty() == other.getLoyalty();
+	}
+
+	public void shedWingsAndFertilize() {
+		setHasWings(false);
+		setFertilized(true);
+		setCaste(AntCaste.QUEEN);
+		setNoGravity(false);
+		this.colonyId = null; // Independent mated queen ready for Test Tube capture
+		this.fertilizedDespawnTicks = 6000;
+		applyCasteAndSpeciesAttributes();
+		if (this.level() instanceof ServerLevel serverLevel) {
+			serverLevel.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.2, getZ(), 6, 0.15, 0.1, 0.15, 0.02);
+		}
+		playSound(SoundEvents.BEE_POLLINATE, 0.5f, 1.5f);
+	}
+
+	public boolean canBeCaughtInTestTube() {
+		return isFertilized() && !hasWings() && getCaste() == AntCaste.QUEEN && getLoyalty() == ColonyLoyalty.WILD;
+	}
+
+	@Override
+	public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
+		// Ants are tiny and survive falls (just like real ants!)
+		return false;
+	}
+
+	@Override
+	public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+		// Colony ants and formicarium squads persist; wandering unowned alates can despawn far away
+		return this.colonyId == null && getLoyalty() == ColonyLoyalty.WILD && !isFertilized();
+	}
+
+	@Nullable
+	public Player getOwner(ServerLevel level) {
+		if (this.ownerUuid == null) {
+			return null;
+		}
+		return level.getPlayerByUUID(this.ownerUuid);
+	}
+
+	@Nullable
+	public ColonyData getColony(ServerLevel level) {
+		if (this.colonyId == null) {
+			return null;
+		}
+		return ColonyManager.get(level).getColony(this.colonyId);
+	}
+
+	// Getters and setters
+	public AntSpecies getSpecies() {
+		return AntSpecies.byOrdinal(this.entityData.get(DATA_SPECIES));
+	}
+
+	public void setSpecies(AntSpecies species) {
+		this.entityData.set(DATA_SPECIES, species.ordinal());
+	}
+
+	public AntCaste getCaste() {
+		return AntCaste.byOrdinal(this.entityData.get(DATA_CASTE));
+	}
+
+	public void setCaste(AntCaste caste) {
+		this.entityData.set(DATA_CASTE, caste.ordinal());
+	}
+
+	public ColonyLoyalty getLoyalty() {
+		return ColonyLoyalty.byOrdinal(this.entityData.get(DATA_LOYALTY));
+	}
+
+	public void setLoyalty(ColonyLoyalty loyalty) {
+		this.entityData.set(DATA_LOYALTY, loyalty.ordinal());
+	}
+
+	public boolean hasWings() {
+		return this.entityData.get(DATA_HAS_WINGS);
+	}
+
+	public void setHasWings(boolean hasWings) {
+		this.entityData.set(DATA_HAS_WINGS, hasWings);
+	}
+
+	public boolean isFertilized() {
+		return this.entityData.get(DATA_FERTILIZED);
+	}
+
+	public void setFertilized(boolean fertilized) {
+		this.entityData.set(DATA_FERTILIZED, fertilized);
+	}
+
+	public ItemStack getCarryingItem() {
+		return this.entityData.get(DATA_CARRYING_ITEM);
+	}
+
+	public void setCarryingItem(ItemStack stack) {
+		this.entityData.set(DATA_CARRYING_ITEM, stack == null ? ItemStack.EMPTY : stack);
+	}
+
+	public SquadMode getSquadMode() {
+		return SquadMode.byOrdinal(this.entityData.get(DATA_SQUAD_MODE));
+	}
+
+	public void setSquadMode(SquadMode mode) {
+		this.entityData.set(DATA_SQUAD_MODE, mode.ordinal());
+	}
+
+	public int getRole() {
+		return this.entityData.get(DATA_ROLE);
+	}
+
+	public void setRole(int role) {
+		this.entityData.set(DATA_ROLE, role);
+	}
+
+	@Nullable
+	public UUID getColonyId() {
+		return this.colonyId;
+	}
+
+	public void setColonyId(@Nullable UUID colonyId) {
+		this.colonyId = colonyId;
+	}
+
+	@Nullable
+	public UUID getOwnerUuid() {
+		return this.ownerUuid;
+	}
+
+	public void setOwnerUuid(@Nullable UUID ownerUuid) {
+		this.ownerUuid = ownerUuid;
+	}
+
+	@Nullable
+	public BlockPos getHomePos() {
+		return this.homePos;
+	}
+
+	public void setHomePos(@Nullable BlockPos homePos) {
+		this.homePos = homePos;
+	}
+
+	public void scheduleMaleDeathAfterMating() {
+		this.maleLifespanTicks = 60;
+	}
+
+	@Override
+	protected SoundEvent getAmbientSound() {
+		return null;
+	}
+
+	@Override
+	protected SoundEvent getHurtSound(DamageSource damageSource) {
+		return SoundEvents.SILVERFISH_HURT;
+	}
+
+	@Override
+	protected SoundEvent getDeathSound() {
+		return SoundEvents.SILVERFISH_DEATH;
+	}
+
+	@Override
+	protected void playStepSound(BlockPos pos, BlockState state) {
+		this.playSound(SoundEvents.SILVERFISH_STEP, 0.08f, 1.8f);
+	}
+
+	@Override
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putString("Species", getSpecies().id());
+		tag.putString("Caste", getCaste().id());
+		tag.putString("Loyalty", getLoyalty().id());
+		tag.putBoolean("HasWings", hasWings());
+		tag.putBoolean("Fertilized", isFertilized());
+		tag.putString("SquadMode", getSquadMode().id());
+		tag.putInt("Role", getRole());
+		if (!getCarryingItem().isEmpty()) {
+			tag.put("CarryingItem", getCarryingItem().save(this.registryAccess()));
+		}
+		if (this.colonyId != null) {
+			tag.putUUID("ColonyId", this.colonyId);
+		}
+		if (this.ownerUuid != null) {
+			tag.putUUID("OwnerUuid", this.ownerUuid);
+		}
+		if (this.homePos != null) {
+			tag.putLong("HomePos", this.homePos.asLong());
+		}
+		tag.putInt("FertilizedDespawn", this.fertilizedDespawnTicks);
+		tag.putInt("MaleLifespan", this.maleLifespanTicks);
+	}
+
+	@Override
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		setSpecies(AntSpecies.byId(tag.getString("Species")));
+		setCaste(AntCaste.byId(tag.getString("Caste")));
+		setLoyalty(ColonyLoyalty.byId(tag.getString("Loyalty")));
+		setHasWings(tag.getBoolean("HasWings"));
+		setFertilized(tag.getBoolean("Fertilized"));
+		setSquadMode(SquadMode.byId(tag.getString("SquadMode")));
+		setRole(tag.getInt("Role"));
+		if (tag.contains("CarryingItem")) {
+			setCarryingItem(ItemStack.parseOptional(this.registryAccess(), tag.getCompound("CarryingItem")));
+		} else {
+			setCarryingItem(ItemStack.EMPTY);
+		}
+		this.colonyId = tag.hasUUID("ColonyId") ? tag.getUUID("ColonyId") : null;
+		this.ownerUuid = tag.hasUUID("OwnerUuid") ? tag.getUUID("OwnerUuid") : null;
+		this.homePos = tag.contains("HomePos") ? BlockPos.of(tag.getLong("HomePos")) : null;
+		this.fertilizedDespawnTicks = tag.getInt("FertilizedDespawn");
+		this.maleLifespanTicks = tag.getInt("MaleLifespan");
+		applyCasteAndSpeciesAttributes();
+	}
+}

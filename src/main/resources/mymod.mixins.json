@@ -3,7 +3,8 @@
 	"package": "vilum.firstmod.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
-		"ExampleMixin"
+		"ExampleMixin",
+		"AntClawsClimbingMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
