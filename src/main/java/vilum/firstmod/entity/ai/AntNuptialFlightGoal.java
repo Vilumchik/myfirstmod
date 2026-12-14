@@ -56,11 +56,16 @@ public class AntNuptialFlightGoal extends Goal {
 			return;
 		}
 
+		// Visual shimmer so flying alates are easy to spot in the sky during nuptial flight
+		if (this.flightTicks % 15 == 0) {
+			serverLevel.sendParticles(ParticleTypes.END_ROD, ant.getX(), ant.getY() + 0.15, ant.getZ(), 1, 0.05, 0.05, 0.05, 0.0);
+		}
+
 		// If fertilized princess is descending to land and shed wings
 		if (this.descending) {
 			ant.setNoGravity(false);
 			ant.setDeltaMovement(ant.getDeltaMovement().x * 0.85, -0.14, ant.getDeltaMovement().z * 0.85);
-			if (ant.onGround() || this.flightTicks > 1400) {
+			if (ant.onGround() || this.flightTicks > 900) {
 				ant.shedWingsAndFertilize();
 			}
 			return;
@@ -110,8 +115,8 @@ public class AntNuptialFlightGoal extends Goal {
 			ant.setDeltaMovement(Math.cos(angle) * 0.13, dy, Math.sin(angle) * 0.13);
 		}
 
-		// After ~40 seconds airborne, princess naturally mates/descends so players aren't stuck waiting if a male despawned
-		if (ant.getCaste() == AntCaste.ALATE_PRINCESS && this.flightTicks > 700) {
+		// After ~20 seconds airborne, princess naturally mates/descends so players can catch her smoothly
+		if (ant.getCaste() == AntCaste.ALATE_PRINCESS && this.flightTicks > 400) {
 			this.descending = true;
 		}
 	}

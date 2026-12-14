@@ -32,7 +32,7 @@ public class ColonyData {
 	private int fungusLevel;
 	private int trashLevel;
 	private int antibioticCharge;
-	private long lastNuptialFlightTick;
+	private long lastNuptialFlightTick = -1L;
 	private int ageTicks;
 
 	private SquadMode squadMode = SquadMode.IDLE;
@@ -356,7 +356,7 @@ public class ColonyData {
 		data.fungusLevel = tag.getInt("FungusLevel");
 		data.trashLevel = tag.getInt("TrashLevel");
 		data.antibioticCharge = tag.getInt("AntibioticCharge");
-		data.lastNuptialFlightTick = tag.getLong("LastNuptialFlightTick");
+		data.lastNuptialFlightTick = tag.contains("LastNuptialFlightTick") ? tag.getLong("LastNuptialFlightTick") : -1L;
 		data.ageTicks = tag.getInt("AgeTicks");
 		data.squadMode = SquadMode.byId(tag.getString("SquadMode"));
 		if (tag.contains("GatherTargetItem", Tag.TAG_STRING)) {

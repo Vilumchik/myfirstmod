@@ -21,6 +21,10 @@
   "ant_squad_mode.mymod.gather": "Gather Resources",
   "ant_squad_mode.mymod.combat": "Combat Squad",
 
+  "ant_hill_size.mymod.small": "Small",
+  "ant_hill_size.mymod.medium": "Medium",
+  "ant_hill_size.mymod.large": "Large",
+
   "block.mymod.harvester_mound": "Harvester Anthill Mound",
   "block.mymod.pharaoh_mound": "Pharaoh Anthill Mound",
   "block.mymod.leafcutter_mound": "Leafcutter Anthill Mound",
@@ -57,7 +61,10 @@
   "gui.mymod.anti_short": "Anti: %s",
 
   "message.mymod.nuptial_flight_started": "Winged ants are swarming in the air — nuptial flight has begun!",
-  "message.mymod.anthill_status": "%s (%s) | Food: %s | Brood: %s",
+  "message.mymod.antflight_command_ok": "Nuptial flight started! %s princesses and %s males emerged from %s wild anthills. Wait for princesses to mate, land, and shed their wings!",
+  "message.mymod.antflight_no_colonies": "No wild anthills found within 128 blocks! Approach a wild anthill or spawn one with /anthill harvester medium.",
+  "message.mymod.anthill_spawned": "Generated anthill: %s (%s) at (%s, %s, %s)!",
+  "message.mymod.anthill_status": "%s [%s] (%s) | Food: %s | Brood: %s",
   "message.mymod.tube_already_full": "This test tube already holds a queen!",
   "message.mymod.queen_caught": "Caught a fertilized queen: %s!",
   "message.mymod.wait_for_wing_shed": "Wait for the winged princess to mate, land, and shed her wings!",

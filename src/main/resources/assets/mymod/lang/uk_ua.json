@@ -21,6 +21,10 @@
   "ant_squad_mode.mymod.gather": "Збір ресурсів",
   "ant_squad_mode.mymod.combat": "Бойовий відряд",
 
+  "ant_hill_size.mymod.small": "Малий",
+  "ant_hill_size.mymod.medium": "Середній",
+  "ant_hill_size.mymod.large": "Великий",
+
   "block.mymod.harvester_mound": "Мурашник женців",
   "block.mymod.pharaoh_mound": "Мурашник фараонових мурах",
   "block.mymod.leafcutter_mound": "Мурашник листорізів",
@@ -57,7 +61,10 @@
   "gui.mymod.anti_short": "Ант: %s",
 
   "message.mymod.nuptial_flight_started": "У повітрі кружляють крилаті мурахи — почався сезон льоту!",
-  "message.mymod.anthill_status": "%s (%s) | Їжа: %s | Розплід: %s",
+  "message.mymod.antflight_command_ok": "Сезон льоту розпочато! Вилетіло %s принцес і %s самців із %s диких мурашників. Зачекай, доки принцеси спаруються, приземляться й скинуть крила!",
+  "message.mymod.antflight_no_colonies": "Поруч (у радіусі 128 блоків) немає жодного дикого мурашника! Підійди до дикого мурашника або створи його командою /anthill harvester medium.",
+  "message.mymod.anthill_spawned": "Згенеровано мурашник: %s (%s) на (%s, %s, %s)!",
+  "message.mymod.anthill_status": "%s [%s] (%s) | Їжа: %s | Розплід: %s",
   "message.mymod.tube_already_full": "У цій пробірці вже є матка!",
   "message.mymod.queen_caught": "Ви зловили запліднену матку: %s!",
   "message.mymod.wait_for_wing_shed": "Зачекайте, доки принцеса спарується, приземлиться та скине крила!",

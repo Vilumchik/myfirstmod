@@ -22,12 +22,14 @@ import vilum.firstmod.entity.AntEntity;
 import vilum.firstmod.registry.ModBlockEntities;
 import vilum.firstmod.registry.ModBlocks;
 import vilum.firstmod.registry.ModEntities;
+import vilum.firstmod.worldgen.AntHillSize;
 
 import java.util.List;
 import java.util.UUID;
 
 /**
  * Anchors a wild or player-founded outdoor anthill colony:
+ * - Stores exact chamber coordinates & size (SMALL / MEDIUM / LARGE) from AntHillStructureBuilder
  * - Lazy-initializes ColonyData & initial ants on first server tick (safe for worldgen!)
  * - Runs realistic colony life cycle (eggs -> larvae -> pupae -> hatching workers/soldiers)
  * - Enforces the 1-block proximity defense rule for WILD colonies
@@ -38,6 +40,16 @@ public class AntMoundBlockEntity extends BlockEntity {
 	private ColonyLoyalty pendingLoyalty = ColonyLoyalty.WILD;
 	@Nullable
 	private UUID pendingOwner;
+	private AntHillSize hillSize = AntHillSize.MEDIUM;
+	@Nullable
+	private BlockPos savedQueenChamber;
+	@Nullable
+	private BlockPos savedNurseryChamber;
+	@Nullable
+	private BlockPos savedFoodChamber;
+	@Nullable
+	private BlockPos savedTrashChamber;
+
 	private boolean initialized = false;
 	private int tickCounter = 0;
 
@@ -45,12 +57,22 @@ public class AntMoundBlockEntity extends BlockEntity {
 		super(ModBlockEntities.ANT_MOUND, pos, state);
 	}
 
-	public void configureFounding(ColonyLoyalty loyalty, @Nullable UUID ownerUuid, @Nullable UUID existingColonyId) {
+	public void configureStructure(ColonyLoyalty loyalty, @Nullable UUID ownerUuid, AntHillSize size,
+								   BlockPos queenChamber, BlockPos nurseryChamber,
+								   BlockPos foodChamber, BlockPos trashChamber) {
 		this.pendingLoyalty = loyalty;
 		this.pendingOwner = ownerUuid;
-		this.colonyId = existingColonyId;
-		this.initialized = existingColonyId != null;
+		this.hillSize = size;
+		this.savedQueenChamber = queenChamber;
+		this.savedNurseryChamber = nurseryChamber;
+		this.savedFoodChamber = foodChamber;
+		this.savedTrashChamber = trashChamber;
+		this.initialized = false;
 		setChanged();
+	}
+
+	public AntHillSize getHillSize() {
+		return this.hillSize;
 	}
 
 	@Nullable
@@ -69,14 +91,13 @@ public class AntMoundBlockEntity extends BlockEntity {
 		}
 		AntSpecies species = getBlockState().getBlock() instanceof AntMoundBlock mound ? mound.getSpecies() : AntSpecies.HARVESTER;
 		ColonyData created = manager.createColony(species, this.pendingLoyalty, this.pendingOwner, this.worldPosition, false);
-		// Map underground chamber positions relative to mound (matches AntHillStructureBuilder layout)
-		created.setQueenChamber(this.worldPosition.offset(0, -4, 0));
-		created.setNurseryChamber(this.worldPosition.offset(3, -3, 0));
-		created.setFoodChamber(this.worldPosition.offset(-3, -3, 0));
-		created.setTrashChamber(this.worldPosition.offset(0, -3, 3));
-		created.setEggs(3);
-		created.setLarvae(2);
-		created.setPupae(1);
+		created.setQueenChamber(this.savedQueenChamber != null ? this.savedQueenChamber : this.worldPosition.offset(0, -5, -4));
+		created.setNurseryChamber(this.savedNurseryChamber != null ? this.savedNurseryChamber : this.worldPosition.offset(4, -4, 0));
+		created.setFoodChamber(this.savedFoodChamber != null ? this.savedFoodChamber : this.worldPosition.offset(-4, -4, 0));
+		created.setTrashChamber(this.savedTrashChamber != null ? this.savedTrashChamber : this.worldPosition.offset(0, -4, 4));
+		created.setEggs(3 * this.hillSize.tiers());
+		created.setLarvae(2 * this.hillSize.tiers());
+		created.setPupae(this.hillSize.tiers());
 		this.colonyId = created.getId();
 		manager.setDirty();
 		setChanged();
@@ -118,7 +139,7 @@ public class AntMoundBlockEntity extends BlockEntity {
 			if (!intruders.isEmpty()) {
 				Player intruder = intruders.get(0);
 				ColonyManager.get(serverLevel).markPlayerHostile(colony.getId(), intruder.getUUID(), serverLevel.getGameTime(), 1200L);
-				List<AntEntity> defenders = serverLevel.getEntitiesOfClass(AntEntity.class, new AABB(pos).inflate(14.0),
+				List<AntEntity> defenders = serverLevel.getEntitiesOfClass(AntEntity.class, new AABB(pos).inflate(16.0),
 						a -> colony.getId().equals(a.getColonyId()) && a.getCaste() != AntCaste.ALATE_MALE);
 				for (AntEntity defender : defenders) {
 					defender.setTarget(intruder);
@@ -133,28 +154,35 @@ public class AntMoundBlockEntity extends BlockEntity {
 	}
 
 	private void spawnInitialColonyAnts(ServerLevel level, ColonyData colony) {
-		BlockPos queenPos = colony.getQueenChamber() != null ? colony.getQueenChamber() : this.worldPosition.below(3);
-		int queens = colony.getSpecies() == AntSpecies.PHARAOH ? 2 : 1;
+		BlockPos queenPos = colony.getQueenChamber() != null ? colony.getQueenChamber() : this.worldPosition.below(4);
+		int queens = colony.getSpecies() == AntSpecies.PHARAOH
+				? Math.min(3, Math.max(1, this.hillSize.tiers()))
+				: 1;
 		colony.setQueenCount(queens);
 
 		for (int i = 0; i < queens; i++) {
 			spawnAnt(level, colony, AntCaste.QUEEN, queenPos);
 		}
 
-		int initialWorkers = colony.getLoyalty() == ColonyLoyalty.PLAYER_ANTHILL ? 4 : (colony.getSpecies() == AntSpecies.PHARAOH ? 9 : 6);
-		int initialSoldiers = colony.getLoyalty() == ColonyLoyalty.PLAYER_ANTHILL ? 1 : 3;
+		int initialWorkers = colony.getLoyalty() == ColonyLoyalty.PLAYER_ANTHILL ? 4 : this.hillSize.initialWorkers();
+		int initialSoldiers = colony.getLoyalty() == ColonyLoyalty.PLAYER_ANTHILL ? 1 : this.hillSize.initialSoldiers();
 
 		for (int i = 0; i < initialWorkers; i++) {
-			BlockPos spawnPos = (i % 2 == 0) ? this.worldPosition.above() : (colony.getNurseryChamber() != null ? colony.getNurseryChamber() : this.worldPosition.above());
+			BlockPos spawnPos = switch (i % 3) {
+				case 0 -> this.worldPosition.above();
+				case 1 -> colony.getNurseryChamber() != null ? colony.getNurseryChamber() : this.worldPosition.above();
+				default -> colony.getFoodChamber() != null ? colony.getFoodChamber() : this.worldPosition.above();
+			};
 			spawnAnt(level, colony, AntCaste.WORKER, spawnPos);
 		}
 		for (int i = 0; i < initialSoldiers; i++) {
-			spawnAnt(level, colony, AntCaste.SOLDIER, this.worldPosition.above());
+			BlockPos spawnPos = (i % 2 == 0) ? this.worldPosition.above() : queenPos;
+			spawnAnt(level, colony, AntCaste.SOLDIER, spawnPos);
 		}
 	}
 
 	private void tickColonyLifecycle(ServerLevel level, ColonyData colony) {
-		List<AntEntity> livingAnts = level.getEntitiesOfClass(AntEntity.class, new AABB(this.worldPosition).inflate(28.0),
+		List<AntEntity> livingAnts = level.getEntitiesOfClass(AntEntity.class, new AABB(this.worldPosition).inflate(32.0),
 				a -> colony.getId().equals(a.getColonyId()) && a.isAlive());
 
 		int workers = 0;
@@ -174,12 +202,10 @@ public class AntMoundBlockEntity extends BlockEntity {
 			return;
 		}
 
-		// Queen lays eggs when food is available
-		if (colony.getFoodStored() >= 15 && colony.getEggs() < 12) {
+		if (colony.getFoodStored() >= 15 && colony.getEggs() < 16) {
 			colony.setEggs(colony.getEggs() + 1);
 			colony.addFood(-5);
 		}
-		// Advance brood stages
 		if (colony.getEggs() > 0 && level.random.nextFloat() < 0.45f) {
 			colony.setEggs(colony.getEggs() - 1);
 			colony.setLarvae(colony.getLarvae() + 1);
@@ -190,16 +216,15 @@ public class AntMoundBlockEntity extends BlockEntity {
 			colony.addFood(-4);
 		}
 
-		int maxCap = colony.getSpecies() == AntSpecies.PHARAOH ? 20 : 14;
+		int maxCap = (colony.getSpecies() == AntSpecies.PHARAOH ? 12 : 9) + this.hillSize.tiers() * 5;
 		if (colony.getPupae() > 0 && (workers + soldiers) < maxCap && level.random.nextFloat() < 0.5f) {
 			colony.setPupae(colony.getPupae() - 1);
-			AntCaste hatchCaste = (level.random.nextFloat() < 0.25f) ? AntCaste.SOLDIER : AntCaste.WORKER;
+			AntCaste hatchCaste = (level.random.nextFloat() < 0.28f) ? AntCaste.SOLDIER : AntCaste.WORKER;
 			BlockPos nursery = colony.getNurseryChamber() != null ? colony.getNurseryChamber() : this.worldPosition.above();
 			spawnAnt(level, colony, hatchCaste, nursery);
 			colony.setTrashLevel(colony.getTrashLevel() + 1);
 		}
 
-		// Sync visible brood block in nursery chamber
 		if (colony.getNurseryChamber() != null) {
 			BlockPos nurseryPos = colony.getNurseryChamber();
 			BlockState state = level.getBlockState(nurseryPos);
@@ -236,13 +261,14 @@ public class AntMoundBlockEntity extends BlockEntity {
 	@Override
 	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
-		if (this.colonyId != null) {
-			tag.putUUID("ColonyId", this.colonyId);
-		}
+		if (this.colonyId != null) tag.putUUID("ColonyId", this.colonyId);
 		tag.putString("PendingLoyalty", this.pendingLoyalty.id());
-		if (this.pendingOwner != null) {
-			tag.putUUID("PendingOwner", this.pendingOwner);
-		}
+		if (this.pendingOwner != null) tag.putUUID("PendingOwner", this.pendingOwner);
+		tag.putString("HillSize", this.hillSize.id());
+		if (this.savedQueenChamber != null) tag.putLong("QueenChamber", this.savedQueenChamber.asLong());
+		if (this.savedNurseryChamber != null) tag.putLong("NurseryChamber", this.savedNurseryChamber.asLong());
+		if (this.savedFoodChamber != null) tag.putLong("FoodChamber", this.savedFoodChamber.asLong());
+		if (this.savedTrashChamber != null) tag.putLong("TrashChamber", this.savedTrashChamber.asLong());
 		tag.putBoolean("Initialized", this.initialized);
 	}
 
@@ -252,6 +278,11 @@ public class AntMoundBlockEntity extends BlockEntity {
 		this.colonyId = tag.hasUUID("ColonyId") ? tag.getUUID("ColonyId") : null;
 		this.pendingLoyalty = ColonyLoyalty.byId(tag.getString("PendingLoyalty"));
 		this.pendingOwner = tag.hasUUID("PendingOwner") ? tag.getUUID("PendingOwner") : null;
+		this.hillSize = AntHillSize.byId(tag.getString("HillSize"));
+		if (tag.contains("QueenChamber")) this.savedQueenChamber = BlockPos.of(tag.getLong("QueenChamber"));
+		if (tag.contains("NurseryChamber")) this.savedNurseryChamber = BlockPos.of(tag.getLong("NurseryChamber"));
+		if (tag.contains("FoodChamber")) this.savedFoodChamber = BlockPos.of(tag.getLong("FoodChamber"));
+		if (tag.contains("TrashChamber")) this.savedTrashChamber = BlockPos.of(tag.getLong("TrashChamber"));
 		this.initialized = tag.getBoolean("Initialized");
 	}
 }

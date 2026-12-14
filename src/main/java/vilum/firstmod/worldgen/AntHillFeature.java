@@ -39,11 +39,13 @@ public class AntHillFeature extends Feature<AntHillFeature.Config> {
 		if (!isValidGround(ground) || !level.getBlockState(origin).canBeReplaced()) {
 			return false;
 		}
-		if (origin.getY() < level.getMinBuildHeight() + 10) {
+		if (origin.getY() < level.getMinBuildHeight() + 16) {
 			return false;
 		}
 		// Verify underground isn't open water/cave
-		if (!level.getFluidState(origin.below(2)).isEmpty() || !level.getFluidState(origin.below(4)).isEmpty()) {
+		if (!level.getFluidState(origin.below(2)).isEmpty()
+				|| !level.getFluidState(origin.below(5)).isEmpty()
+				|| !level.getFluidState(origin.below(9)).isEmpty()) {
 			return false;
 		}
 

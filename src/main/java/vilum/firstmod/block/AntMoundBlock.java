@@ -94,6 +94,7 @@ public class AntMoundBlock extends BaseEntityBlock {
 				player.displayClientMessage(
 						Component.translatable("message.mymod.anthill_status",
 								Component.translatable(colony.getSpecies().translationKey()),
+								Component.translatable(moundBe.getHillSize().translationKey()),
 								Component.translatable(colony.getLoyalty().translationKey()),
 								colony.getFoodStored(),
 								colony.getEggs() + colony.getLarvae() + colony.getPupae()),

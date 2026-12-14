@@ -217,6 +217,10 @@ public class AntEntity extends PathfinderMob {
 				if (this.fertilizedDespawnTicks < 0) {
 					this.fertilizedDespawnTicks = 6000;
 				}
+				// Subtle periodic glint so tiny wingless queens are visible on grass for Test Tube capture
+				if (this.tickCount % 18 == 0 && this.level() instanceof ServerLevel sl) {
+					sl.sendParticles(ParticleTypes.WAX_ON, getX(), getY() + 0.25, getZ(), 1, 0.1, 0.08, 0.1, 0.0);
+				}
 				this.fertilizedDespawnTicks--;
 				if (this.fertilizedDespawnTicks == 0) {
 					this.discard();
