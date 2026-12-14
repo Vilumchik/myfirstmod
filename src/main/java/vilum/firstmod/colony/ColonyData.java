@@ -38,6 +38,10 @@ public class ColonyData {
 	private SquadMode squadMode = SquadMode.IDLE;
 	@Nullable
 	private ResourceLocation gatherTargetItem;
+	@Nullable
+	private BlockPos workZoneMin;
+	@Nullable
+	private BlockPos workZoneMax;
 
 	@Nullable
 	private BlockPos queenChamber;
@@ -228,6 +232,64 @@ public class ColonyData {
 		this.gatherTargetItem = gatherTargetItem;
 	}
 
+	public boolean hasWorkZone() {
+		return this.workZoneMin != null && this.workZoneMax != null;
+	}
+
+	@Nullable
+	public BlockPos getWorkZoneMin() {
+		return this.workZoneMin;
+	}
+
+	@Nullable
+	public BlockPos getWorkZoneMax() {
+		return this.workZoneMax;
+	}
+
+	public void setWorkZone(BlockPos a, BlockPos b) {
+		int minX = Math.min(a.getX(), b.getX());
+		int maxX = Math.max(a.getX(), b.getX());
+		int minZ = Math.min(a.getZ(), b.getZ());
+		int maxZ = Math.max(a.getZ(), b.getZ());
+		// Clamp horizontal span to max 48 blocks so zone scanning stays fast
+		if (maxX - minX > 47) maxX = minX + 47;
+		if (maxZ - minZ > 47) maxZ = minZ + 47;
+		int minY = Math.min(a.getY(), b.getY()) - 2;
+		int maxY = Math.max(a.getY(), b.getY()) + 6;
+		this.workZoneMin = new BlockPos(minX, minY, minZ);
+		this.workZoneMax = new BlockPos(maxX, maxY, maxZ);
+	}
+
+	public void clearWorkZone() {
+		this.workZoneMin = null;
+		this.workZoneMax = null;
+	}
+
+	public int getWorkZoneSizeX() {
+		return hasWorkZone() ? (this.workZoneMax.getX() - this.workZoneMin.getX() + 1) : 0;
+	}
+
+	public int getWorkZoneSizeZ() {
+		return hasWorkZone() ? (this.workZoneMax.getZ() - this.workZoneMin.getZ() + 1) : 0;
+	}
+
+	public boolean isInsideWorkZone(BlockPos pos) {
+		if (!hasWorkZone()) return true;
+		return pos.getX() >= this.workZoneMin.getX() && pos.getX() <= this.workZoneMax.getX()
+				&& pos.getY() >= this.workZoneMin.getY() && pos.getY() <= this.workZoneMax.getY()
+				&& pos.getZ() >= this.workZoneMin.getZ() && pos.getZ() <= this.workZoneMax.getZ();
+	}
+
+	@Nullable
+	public BlockPos getWorkZoneCenter() {
+		if (!hasWorkZone()) return null;
+		return new BlockPos(
+				(this.workZoneMin.getX() + this.workZoneMax.getX()) / 2,
+				this.workZoneMin.getY() + 2,
+				(this.workZoneMin.getZ() + this.workZoneMax.getZ()) / 2
+		);
+	}
+
 	@Nullable
 	public BlockPos getQueenChamber() {
 		return queenChamber;
@@ -321,6 +383,10 @@ public class ColonyData {
 		if (this.gatherTargetItem != null) {
 			tag.putString("GatherTargetItem", this.gatherTargetItem.toString());
 		}
+		if (this.workZoneMin != null && this.workZoneMax != null) {
+			tag.putLong("WorkZoneMin", this.workZoneMin.asLong());
+			tag.putLong("WorkZoneMax", this.workZoneMax.asLong());
+		}
 		if (this.queenChamber != null) tag.putLong("QueenChamber", this.queenChamber.asLong());
 		if (this.nurseryChamber != null) tag.putLong("NurseryChamber", this.nurseryChamber.asLong());
 		if (this.foodChamber != null) tag.putLong("FoodChamber", this.foodChamber.asLong());
@@ -361,6 +427,10 @@ public class ColonyData {
 		data.squadMode = SquadMode.byId(tag.getString("SquadMode"));
 		if (tag.contains("GatherTargetItem", Tag.TAG_STRING)) {
 			data.gatherTargetItem = ResourceLocation.tryParse(tag.getString("GatherTargetItem"));
+		}
+		if (tag.contains("WorkZoneMin") && tag.contains("WorkZoneMax")) {
+			data.workZoneMin = BlockPos.of(tag.getLong("WorkZoneMin"));
+			data.workZoneMax = BlockPos.of(tag.getLong("WorkZoneMax"));
 		}
 		if (tag.contains("QueenChamber")) data.queenChamber = BlockPos.of(tag.getLong("QueenChamber"));
 		if (tag.contains("NurseryChamber")) data.nurseryChamber = BlockPos.of(tag.getLong("NurseryChamber"));

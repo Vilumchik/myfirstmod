@@ -41,6 +41,7 @@ public class AntMoundBlockEntity extends BlockEntity {
 	@Nullable
 	private UUID pendingOwner;
 	private AntHillSize hillSize = AntHillSize.MEDIUM;
+	private int roomCount = 6;
 	@Nullable
 	private BlockPos savedQueenChamber;
 	@Nullable
@@ -57,18 +58,23 @@ public class AntMoundBlockEntity extends BlockEntity {
 		super(ModBlockEntities.ANT_MOUND, pos, state);
 	}
 
-	public void configureStructure(ColonyLoyalty loyalty, @Nullable UUID ownerUuid, AntHillSize size,
+	public void configureStructure(ColonyLoyalty loyalty, @Nullable UUID ownerUuid, AntHillSize size, int roomCount,
 								   BlockPos queenChamber, BlockPos nurseryChamber,
 								   BlockPos foodChamber, BlockPos trashChamber) {
 		this.pendingLoyalty = loyalty;
 		this.pendingOwner = ownerUuid;
 		this.hillSize = size;
+		this.roomCount = roomCount;
 		this.savedQueenChamber = queenChamber;
 		this.savedNurseryChamber = nurseryChamber;
 		this.savedFoodChamber = foodChamber;
 		this.savedTrashChamber = trashChamber;
 		this.initialized = false;
 		setChanged();
+	}
+
+	public int getRoomCount() {
+		return this.roomCount;
 	}
 
 	public AntHillSize getHillSize() {
@@ -265,6 +271,7 @@ public class AntMoundBlockEntity extends BlockEntity {
 		tag.putString("PendingLoyalty", this.pendingLoyalty.id());
 		if (this.pendingOwner != null) tag.putUUID("PendingOwner", this.pendingOwner);
 		tag.putString("HillSize", this.hillSize.id());
+		tag.putInt("RoomCount", this.roomCount);
 		if (this.savedQueenChamber != null) tag.putLong("QueenChamber", this.savedQueenChamber.asLong());
 		if (this.savedNurseryChamber != null) tag.putLong("NurseryChamber", this.savedNurseryChamber.asLong());
 		if (this.savedFoodChamber != null) tag.putLong("FoodChamber", this.savedFoodChamber.asLong());
@@ -279,6 +286,7 @@ public class AntMoundBlockEntity extends BlockEntity {
 		this.pendingLoyalty = ColonyLoyalty.byId(tag.getString("PendingLoyalty"));
 		this.pendingOwner = tag.hasUUID("PendingOwner") ? tag.getUUID("PendingOwner") : null;
 		this.hillSize = AntHillSize.byId(tag.getString("HillSize"));
+		this.roomCount = tag.contains("RoomCount") ? tag.getInt("RoomCount") : 6;
 		if (tag.contains("QueenChamber")) this.savedQueenChamber = BlockPos.of(tag.getLong("QueenChamber"));
 		if (tag.contains("NurseryChamber")) this.savedNurseryChamber = BlockPos.of(tag.getLong("NurseryChamber"));
 		if (tag.contains("FoodChamber")) this.savedFoodChamber = BlockPos.of(tag.getLong("FoodChamber"));

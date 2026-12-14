@@ -98,6 +98,17 @@ public class FormicariumBlock extends BaseEntityBlock {
 			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 		}
 
+		// 0. Bind Pheromone Wand to this Formicarium (to designate Worker Work Zones!)
+		if (stack.is(ModItems.PHEROMONE_WAND)) {
+			if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
+				vilum.firstmod.item.PheromoneWandItem.bindToFormicarium(stack, pos);
+				formicarium.highlightWorkZone(serverLevel);
+				level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8f, 1.4f);
+				player.displayClientMessage(Component.translatable("message.mymod.wand_bound"), true);
+			}
+			return ItemInteractionResult.sidedSuccess(level.isClientSide);
+		}
+
 		// 1. Settle a Queen from a filled Test Tube into the Formicarium!
 		if (stack.is(ModItems.TEST_TUBE) && TestTubeItem.hasQueen(stack)) {
 			if (!level.isClientSide && level instanceof ServerLevel serverLevel) {

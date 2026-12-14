@@ -1,6 +1,7 @@
 package vilum.firstmod.registry;
 
 import com.mojang.serialization.Codec;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,6 +15,24 @@ public class ModDataComponents {
 			DataComponentType.<String>builder()
 					.persistent(Codec.STRING)
 					.networkSynchronized(ByteBufCodecs.STRING_UTF8)
+					.build()
+	);
+
+	public static final DataComponentType<BlockPos> BOUND_FORMICARIUM = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			Mymod.id("bound_formicarium"),
+			DataComponentType.<BlockPos>builder()
+					.persistent(BlockPos.CODEC)
+					.networkSynchronized(BlockPos.STREAM_CODEC)
+					.build()
+	);
+
+	public static final DataComponentType<BlockPos> ZONE_CORNER_1 = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			Mymod.id("zone_corner_1"),
+			DataComponentType.<BlockPos>builder()
+					.persistent(BlockPos.CODEC)
+					.networkSynchronized(BlockPos.STREAM_CODEC)
 					.build()
 	);
 

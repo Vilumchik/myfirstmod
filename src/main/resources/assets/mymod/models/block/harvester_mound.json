@@ -2,20 +2,19 @@
   "parent": "minecraft:block/block",
   "textures": {
     "mound": "mymod:block/harvester_mound",
-    "hole": "mymod:block/ant_soil",
     "particle": "mymod:block/harvester_mound"
   },
   "elements": [
     {
       "from": [
-        1,
         0,
-        1
+        0,
+        0
       ],
       "to": [
-        15,
+        16,
         4,
-        15
+        5
       ],
       "faces": {
         "north": {
@@ -40,14 +39,14 @@
     },
     {
       "from": [
-        3,
-        4,
-        3
+        0,
+        0,
+        11
       ],
       "to": [
-        13,
-        8,
-        13
+        16,
+        4,
+        16
       ],
       "faces": {
         "north": {
@@ -64,18 +63,21 @@
         },
         "up": {
           "texture": "#mound"
+        },
+        "down": {
+          "texture": "#mound"
         }
       }
     },
     {
       "from": [
-        5,
-        8,
+        0,
+        0,
         5
       ],
       "to": [
-        11,
-        10,
+        5,
+        4,
         11
       ],
       "faces": {
@@ -93,23 +95,297 @@
         },
         "up": {
           "texture": "#mound"
+        },
+        "down": {
+          "texture": "#mound"
         }
       }
     },
     {
       "from": [
-        6.5,
-        9.6,
-        6.5
+        11,
+        0,
+        5
       ],
       "to": [
-        9.5,
-        10.2,
-        9.5
+        16,
+        4,
+        11
       ],
       "faces": {
+        "north": {
+          "texture": "#mound"
+        },
+        "south": {
+          "texture": "#mound"
+        },
+        "east": {
+          "texture": "#mound"
+        },
+        "west": {
+          "texture": "#mound"
+        },
         "up": {
-          "texture": "#hole"
+          "texture": "#mound"
+        },
+        "down": {
+          "texture": "#mound"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        4,
+        2
+      ],
+      "to": [
+        14,
+        7.5,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mound"
+        },
+        "south": {
+          "texture": "#mound"
+        },
+        "east": {
+          "texture": "#mound"
+        },
+        "west": {
+          "texture": "#mound"
+        },
+        "up": {
+          "texture": "#mound"
+        },
+        "down": {
+          "texture": "#mound"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        4,
+        10.5
+      ],
+      "to": [
+        14,
+        7.5,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mound"
+        },
+        "south": {
+          "texture": "#mound"
+        },
+        "east": {
+          "texture": "#mound"
+        },
+        "west": {
+          "texture": "#mound"
+        },
+        "up": {
+          "texture": "#mound"
+        },
+        "down": {
+          "texture": "#mound"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        4,
+        5.5
+      ],
+      "to": [
+        5.5,
+        7.5,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mound"
+        },
+        "south": {
+          "texture": "#mound"
+        },
+        "east": {
+          "texture": "#mound"
+        },
+        "west": {
+          "texture": "#mound"
+        },
+        "up": {
+          "texture": "#mound"
+        },
+        "down": {
+          "texture": "#mound"
+        }
+      }
+    },
+    {
+      "from": [
+        10.5,
+        4,
+        5.5
+      ],
+      "to": [
+        14,
+        7.5,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mound"
+        },
+        "south": {
+          "texture": "#mound"
+        },
+        "east": {
+          "texture": "#mound"
+        },
+        "west": {
+          "texture": "#mound"
+        },
+        "up": {
+          "texture": "#mound"
+        },
+        "down": {
+          "texture": "#mound"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        7.5,
+        4
+      ],
+      "to": [
+        12,
+        9.2,
+        5.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mound"
+        },
+        "south": {
+          "texture": "#mound"
+        },
+        "east": {
+          "texture": "#mound"
+        },
+        "west": {
+          "texture": "#mound"
+        },
+        "up": {
+          "texture": "#mound"
+        },
+        "down": {
+          "texture": "#mound"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        7.5,
+        10.2
+      ],
+      "to": [
+        12,
+        9.2,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mound"
+        },
+        "south": {
+          "texture": "#mound"
+        },
+        "east": {
+          "texture": "#mound"
+        },
+        "west": {
+          "texture": "#mound"
+        },
+        "up": {
+          "texture": "#mound"
+        },
+        "down": {
+          "texture": "#mound"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        7.5,
+        5.8
+      ],
+      "to": [
+        5.8,
+        9.2,
+        10.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mound"
+        },
+        "south": {
+          "texture": "#mound"
+        },
+        "east": {
+          "texture": "#mound"
+        },
+        "west": {
+          "texture": "#mound"
+        },
+        "up": {
+          "texture": "#mound"
+        },
+        "down": {
+          "texture": "#mound"
+        }
+      }
+    },
+    {
+      "from": [
+        10.2,
+        7.5,
+        5.8
+      ],
+      "to": [
+        12,
+        9.2,
+        10.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mound"
+        },
+        "south": {
+          "texture": "#mound"
+        },
+        "east": {
+          "texture": "#mound"
+        },
+        "west": {
+          "texture": "#mound"
+        },
+        "up": {
+          "texture": "#mound"
+        },
+        "down": {
+          "texture": "#mound"
         }
       }
     }

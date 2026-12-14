@@ -60,7 +60,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 	public static final int SLOT_STORAGE_START = 2;
 	public static final int CONTAINER_SIZE = 11; // 1 food + 1 filter + 9 storage
 
-	public static final int DATA_COUNT = 12;
+	public static final int DATA_COUNT = 15;
 
 	private final NonNullList<ItemStack> items = NonNullList.withSize(CONTAINER_SIZE, ItemStack.EMPTY);
 
@@ -80,6 +80,9 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 	private int fungusLevel = 0;
 	private int antibioticCharge = 0;
 	private SquadMode squadMode = SquadMode.IDLE;
+	private boolean hasWorkZone = false;
+	private int workZoneSizeX = 0;
+	private int workZoneSizeZ = 0;
 
 	private final List<UUID> deployedAnts = new ArrayList<>();
 	private int tickCounter = 0;
@@ -100,6 +103,9 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 				case 9 -> fungusLevel;
 				case 10 -> antibioticCharge;
 				case 11 -> squadMode.ordinal();
+				case 12 -> hasWorkZone ? 1 : 0;
+				case 13 -> workZoneSizeX;
+				case 14 -> workZoneSizeZ;
 				default -> 0;
 			};
 		}
@@ -119,6 +125,9 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 				case 9 -> fungusLevel = value;
 				case 10 -> antibioticCharge = value;
 				case 11 -> squadMode = SquadMode.byOrdinal(value);
+				case 12 -> hasWorkZone = value != 0;
+				case 13 -> workZoneSizeX = value;
+				case 14 -> workZoneSizeZ = value;
 				default -> { }
 			}
 		}
@@ -214,6 +223,55 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		syncToClients();
 		player.displayClientMessage(Component.translatable("message.mymod.antibiotic_collected"), true);
 		return true;
+	}
+
+	public void setWorkZone(ServerLevel level, BlockPos corner1, BlockPos corner2, Player player) {
+		ColonyData colony = getColony(level);
+		if (colony == null) {
+			return;
+		}
+		colony.setWorkZone(corner1, corner2);
+		ColonyManager.get(level).setDirty();
+		syncFromColony(colony);
+		syncToClients();
+		highlightWorkZone(level);
+		player.displayClientMessage(Component.translatable("message.mymod.zone_set",
+				colony.getWorkZoneSizeX(), colony.getWorkZoneSizeZ()), true);
+	}
+
+	public void clearWorkZone(ServerLevel level, @Nullable Player player) {
+		ColonyData colony = getColony(level);
+		if (colony == null) {
+			return;
+		}
+		colony.clearWorkZone();
+		ColonyManager.get(level).setDirty();
+		syncFromColony(colony);
+		syncToClients();
+		if (player != null) {
+			player.displayClientMessage(Component.translatable("message.mymod.zone_cleared"), true);
+		}
+	}
+
+	public void highlightWorkZone(ServerLevel level) {
+		ColonyData colony = getColony(level);
+		if (colony == null || !colony.hasWorkZone()) {
+			return;
+		}
+		BlockPos min = colony.getWorkZoneMin();
+		BlockPos max = colony.getWorkZoneMax();
+		if (min == null || max == null) {
+			return;
+		}
+		int y = min.getY() + 3;
+		for (int x = min.getX(); x <= max.getX(); x += 2) {
+			level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, x + 0.5, y, min.getZ() + 0.5, 1, 0, 0.2, 0, 0);
+			level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, x + 0.5, y, max.getZ() + 0.5, 1, 0, 0.2, 0, 0);
+		}
+		for (int z = min.getZ(); z <= max.getZ(); z += 2) {
+			level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, min.getX() + 0.5, y, z + 0.5, 1, 0, 0.2, 0, 0);
+			level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, max.getX() + 0.5, y, z + 0.5, 1, 0, 0.2, 0, 0);
+		}
 	}
 
 	public void addFoodDirect(ServerLevel level, int amount) {
@@ -478,6 +536,9 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		this.fungusLevel = colony.getFungusLevel();
 		this.antibioticCharge = colony.getAntibioticCharge();
 		this.squadMode = colony.getSquadMode();
+		this.hasWorkZone = colony.hasWorkZone();
+		this.workZoneSizeX = colony.getWorkZoneSizeX();
+		this.workZoneSizeZ = colony.getWorkZoneSizeZ();
 		setChanged();
 	}
 
@@ -603,6 +664,9 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		tag.putInt("FungusLevel", this.fungusLevel);
 		tag.putInt("AntibioticCharge", this.antibioticCharge);
 		tag.putString("SquadMode", this.squadMode.id());
+		tag.putBoolean("HasWorkZone", this.hasWorkZone);
+		tag.putInt("WorkZoneSizeX", this.workZoneSizeX);
+		tag.putInt("WorkZoneSizeZ", this.workZoneSizeZ);
 
 		ListTag deployedList = new ListTag();
 		for (UUID uuid : this.deployedAnts) {
@@ -632,6 +696,9 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		this.fungusLevel = tag.getInt("FungusLevel");
 		this.antibioticCharge = tag.getInt("AntibioticCharge");
 		this.squadMode = SquadMode.byId(tag.getString("SquadMode"));
+		this.hasWorkZone = tag.getBoolean("HasWorkZone");
+		this.workZoneSizeX = tag.getInt("WorkZoneSizeX");
+		this.workZoneSizeZ = tag.getInt("WorkZoneSizeZ");
 
 		this.deployedAnts.clear();
 		ListTag deployedList = tag.getList("DeployedAnts", Tag.TAG_COMPOUND);
@@ -658,6 +725,9 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		tag.putInt("FungusLevel", this.fungusLevel);
 		tag.putInt("AntibioticCharge", this.antibioticCharge);
 		tag.putString("SquadMode", this.squadMode.id());
+		tag.putBoolean("HasWorkZone", this.hasWorkZone);
+		tag.putInt("WorkZoneSizeX", this.workZoneSizeX);
+		tag.putInt("WorkZoneSizeZ", this.workZoneSizeZ);
 		return tag;
 	}
 

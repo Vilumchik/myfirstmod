@@ -96,7 +96,7 @@ public class AntEntity extends PathfinderMob {
 				.add(Attributes.MAX_HEALTH, 6.0)
 				.add(Attributes.MOVEMENT_SPEED, 0.28)
 				.add(Attributes.ATTACK_DAMAGE, 2.0)
-				.add(Attributes.FOLLOW_RANGE, 20.0)
+				.add(Attributes.FOLLOW_RANGE, 32.0)
 				.add(Attributes.ARMOR, 1.0);
 	}
 

@@ -17,6 +17,7 @@ public record FormicariumActionPayload(BlockPos pos, int action) implements Cust
 	public static final int ACTION_RECALL = 0;
 	public static final int ACTION_DISPATCH_GATHER = 1;
 	public static final int ACTION_DISPATCH_COMBAT = 2;
+	public static final int ACTION_CLEAR_ZONE = 3;
 
 	public static final Type<FormicariumActionPayload> TYPE = new Type<>(Mymod.id("formicarium_action"));
 
@@ -45,6 +46,7 @@ public record FormicariumActionPayload(BlockPos pos, int action) implements Cust
 						case ACTION_RECALL -> formicarium.recallSquad(serverLevel, player);
 						case ACTION_DISPATCH_GATHER -> formicarium.dispatchSquad(serverLevel, player, SquadMode.GATHER);
 						case ACTION_DISPATCH_COMBAT -> formicarium.dispatchSquad(serverLevel, player, SquadMode.COMBAT);
+						case ACTION_CLEAR_ZONE -> formicarium.clearWorkZone(serverLevel, player);
 						default -> { }
 					}
 				}

@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import vilum.firstmod.block.entity.FormicariumBlockEntity;
 import vilum.firstmod.colony.AntSpecies;
@@ -28,9 +29,10 @@ import java.util.EnumSet;
 import java.util.List;
 
 /**
- * Formicarium Gather Squad AI:
- * Picks up dropped items + harvests mature crops, flowers, seeds, mushrooms, sweet berries, and leaves
- * matching the player's filter slot (or any of those if no filter is set) and returns them to the Formicarium!
+ * Formicarium Gather Squad AI (Workers only!):
+ * - If the player designated a Work Zone via the Pheromone Wand, workers travel to that zone and
+ *   collect dropped items + harvest mature crops, flowers, berries, mushrooms, seeds, and leaves STRICTLY inside it!
+ * - Otherwise operates within a 16-block radius around the Formicarium.
  */
 public class AntSquadGatherGoal extends Goal {
 	private final AntEntity ant;
@@ -77,19 +79,25 @@ public class AntSquadGatherGoal extends Goal {
 					ant.setCarryingItem(ItemStack.EMPTY);
 				}
 			} else if (ant.getNavigation().isDone()) {
-				ant.getNavigation().moveTo(home.getX() + 0.5, home.getY() + 0.5, home.getZ() + 0.5, 1.15);
+				ant.getNavigation().moveTo(home.getX() + 0.5, home.getY() + 0.5, home.getZ() + 0.5, 1.25);
 			}
 			return;
 		}
 
 		ColonyData colony = ant.getColony(serverLevel);
 		Item filterItem = resolveFilterItem(colony);
+		boolean hasZone = colony != null && colony.hasWorkZone();
 
-		// 2. Pick up matching dropped items
-		if (this.targetItem == null || !this.targetItem.isAlive()) {
+		// 2. Search for matching dropped items (strictly inside Work Zone if set!)
+		if (this.targetItem == null || !this.targetItem.isAlive()
+				|| (hasZone && !colony.isInsideWorkZone(this.targetItem.blockPosition()))) {
+			AABB searchBox = hasZone
+					? new AABB(colony.getWorkZoneMin().getX(), colony.getWorkZoneMin().getY(), colony.getWorkZoneMin().getZ(),
+					colony.getWorkZoneMax().getX() + 1, colony.getWorkZoneMax().getY() + 1, colony.getWorkZoneMax().getZ() + 1)
+					: ant.getBoundingBox().inflate(20.0);
 			List<ItemEntity> drops = serverLevel.getEntitiesOfClass(
 					ItemEntity.class,
-					ant.getBoundingBox().inflate(22.0),
+					searchBox,
 					e -> e.isAlive() && !e.getItem().isEmpty() && matchesFilter(e.getItem(), filterItem)
 			);
 			this.targetItem = drops.isEmpty() ? null : drops.get(0);
@@ -105,18 +113,23 @@ public class AntSquadGatherGoal extends Goal {
 				return;
 			}
 			if (ant.getNavigation().isDone()) {
-				ant.getNavigation().moveTo(this.targetItem, 1.15);
+				ant.getNavigation().moveTo(this.targetItem, 1.2);
 			}
 			return;
 		}
 
-		// 3. Harvest mature crops, flowers, mushrooms, berries, grass (seeds), and leaves
-		if (this.targetHarvestPos != null && !isHarvestable(serverLevel.getBlockState(this.targetHarvestPos), filterItem)) {
-			this.targetHarvestPos = null;
+		// 3. Search for harvestable plants/crops/berries/mushrooms/flowers/leaves (strictly inside Work Zone if set!)
+		if (this.targetHarvestPos != null) {
+			if (!isHarvestable(serverLevel.getBlockState(this.targetHarvestPos), filterItem)
+					|| (hasZone && !colony.isInsideWorkZone(this.targetHarvestPos))) {
+				this.targetHarvestPos = null;
+			}
 		}
 		if (this.targetHarvestPos == null && this.searchCooldown <= 0) {
-			this.searchCooldown = 25;
-			this.targetHarvestPos = findHarvestableBlock(serverLevel, home, filterItem);
+			this.searchCooldown = 20;
+			this.targetHarvestPos = hasZone
+					? findHarvestableInZone(serverLevel, colony.getWorkZoneMin(), colony.getWorkZoneMax(), filterItem)
+					: findHarvestableAroundHome(serverLevel, home, filterItem);
 		} else if (this.searchCooldown > 0) {
 			this.searchCooldown--;
 		}
@@ -129,9 +142,18 @@ public class AntSquadGatherGoal extends Goal {
 				}
 				this.targetHarvestPos = null;
 			} else if (ant.getNavigation().isDone()) {
-				ant.getNavigation().moveTo(this.targetHarvestPos.getX() + 0.5, this.targetHarvestPos.getY(), this.targetHarvestPos.getZ() + 0.5, 1.1);
+				ant.getNavigation().moveTo(this.targetHarvestPos.getX() + 0.5, this.targetHarvestPos.getY(), this.targetHarvestPos.getZ() + 0.5, 1.2);
 			}
-		} else if (ant.blockPosition().distSqr(home) > 256.0 && ant.getNavigation().isDone()) {
+			return;
+		}
+
+		// 4. If a Work Zone is set and worker is outside it, walk straight to the Work Zone!
+		if (hasZone && !colony.isInsideWorkZone(ant.blockPosition())) {
+			BlockPos zoneCenter = colony.getWorkZoneCenter();
+			if (zoneCenter != null && ant.getNavigation().isDone()) {
+				ant.getNavigation().moveTo(zoneCenter.getX() + 0.5, zoneCenter.getY(), zoneCenter.getZ() + 0.5, 1.15);
+			}
+		} else if (!hasZone && ant.blockPosition().distSqr(home) > 256.0 && ant.getNavigation().isDone()) {
 			ant.getNavigation().moveTo(home.getX() + 0.5, home.getY() + 0.5, home.getZ() + 0.5, 1.0);
 		}
 	}
@@ -146,10 +168,7 @@ public class AntSquadGatherGoal extends Goal {
 	}
 
 	private boolean matchesFilter(ItemStack stack, @Nullable Item filterItem) {
-		if (filterItem == null) {
-			return true;
-		}
-		return stack.is(filterItem);
+		return filterItem == null || stack.is(filterItem);
 	}
 
 	private boolean isHarvestable(BlockState state, @Nullable Item filterItem) {
@@ -189,7 +208,6 @@ public class AntSquadGatherGoal extends Goal {
 
 		if (block instanceof CropBlock crop && crop.isMaxAge(state)) {
 			List<ItemStack> drops = Block.getDrops(state, level, pos, null, ant, ItemStack.EMPTY);
-			// Replant at age 0!
 			level.setBlock(pos, crop.getStateForAge(0), Block.UPDATE_ALL);
 			ant.playSound(SoundEvents.CROP_BREAK, 0.35f, 1.3f);
 			ItemStack carry = ItemStack.EMPTY;
@@ -230,7 +248,50 @@ public class AntSquadGatherGoal extends Goal {
 	}
 
 	@Nullable
-	private BlockPos findHarvestableBlock(ServerLevel level, BlockPos center, @Nullable Item filterItem) {
+	private BlockPos findHarvestableInZone(ServerLevel level, BlockPos min, BlockPos max, @Nullable Item filterItem) {
+		BlockPos best = null;
+		double bestDist = Double.MAX_VALUE;
+		int spanX = max.getX() - min.getX() + 1;
+		int spanY = max.getY() - min.getY() + 1;
+		int spanZ = max.getZ() - min.getZ() + 1;
+
+		// If zone volume is compact, scan thoroughly; otherwise sample densely across the zone
+		if (spanX * spanZ <= 256) {
+			for (int x = min.getX(); x <= max.getX(); x++) {
+				for (int z = min.getZ(); z <= max.getZ(); z++) {
+					for (int y = min.getY(); y <= max.getY(); y++) {
+						BlockPos pos = new BlockPos(x, y, z);
+						if (isHarvestable(level.getBlockState(pos), filterItem)) {
+							double d = ant.blockPosition().distSqr(pos);
+							if (d < bestDist) {
+								bestDist = d;
+								best = pos;
+							}
+						}
+					}
+				}
+			}
+			return best;
+		}
+
+		for (int i = 0; i < 80; i++) {
+			int x = min.getX() + level.random.nextInt(spanX);
+			int y = min.getY() + level.random.nextInt(spanY);
+			int z = min.getZ() + level.random.nextInt(spanZ);
+			BlockPos pos = new BlockPos(x, y, z);
+			if (isHarvestable(level.getBlockState(pos), filterItem)) {
+				double d = ant.blockPosition().distSqr(pos);
+				if (d < bestDist) {
+					bestDist = d;
+					best = pos;
+				}
+			}
+		}
+		return best;
+	}
+
+	@Nullable
+	private BlockPos findHarvestableAroundHome(ServerLevel level, BlockPos center, @Nullable Item filterItem) {
 		BlockPos best = null;
 		double bestDist = Double.MAX_VALUE;
 		for (int i = 0; i < 48; i++) {

@@ -23,6 +23,6 @@ public class MymodClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.ANT, AntRenderer::new);
 		BlockEntityRenderers.register(ModBlockEntities.FORMICARIUM, FormicariumBlockEntityRenderer::new);
 		MenuScreens.register(ModMenus.FORMICARIUM, FormicariumScreen::new);
-		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.FORMICARIUM, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.FORMICARIUM, RenderType.translucent());
 	}
 }

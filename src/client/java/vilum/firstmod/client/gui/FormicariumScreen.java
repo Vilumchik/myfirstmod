@@ -26,22 +26,28 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 		int x = this.leftPos;
 		int y = this.topPos;
 
-		// Dispatch Gather Squad button
+		// Dispatch Gather Squad (Workers only)
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.mymod.btn_gather"), btn ->
 						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_DISPATCH_GATHER)))
-				.bounds(x + 8, y + 92, 52, 18)
+				.bounds(x + 8, y + 92, 46, 18)
 				.build());
 
-		// Dispatch Combat Squad button
+		// Dispatch Combat Squad (Soldiers only)
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.mymod.btn_combat"), btn ->
 						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_DISPATCH_COMBAT)))
-				.bounds(x + 62, y + 92, 52, 18)
+				.bounds(x + 56, y + 92, 46, 18)
 				.build());
 
-		// Recall Squad button
+		// Recall Squad
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.mymod.btn_recall"), btn ->
 						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_RECALL)))
-				.bounds(x + 116, y + 92, 52, 18)
+				.bounds(x + 104, y + 92, 46, 18)
+				.build());
+
+		// Clear Work Zone button
+		this.addRenderableWidget(Button.builder(Component.literal("✕"), btn ->
+						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_CLEAR_ZONE)))
+				.bounds(x + 152, y + 92, 16, 18)
 				.build());
 	}
 
@@ -50,16 +56,14 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 		int x = this.leftPos;
 		int y = this.topPos;
 
-		// Main clean framed panel
 		graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xFFC6C6C6);
 		graphics.renderOutline(x, y, this.imageWidth, this.imageHeight, 0xFF373737);
 		graphics.fill(x + 2, y + 2, x + this.imageWidth - 2, y + 18, 0xFF4A3728);
 
-		// Left colony info & meters panel
+		// Colony info & meters panel
 		graphics.fill(x + 8, y + 20, x + 106, y + 88, 0xFF2B221B);
 		graphics.renderOutline(x + 8, y + 20, 98, 68, 0xFF5A4636);
 
-		// Draw slot boxes (Food, Filter, 3x3 Storage, Player Inv)
 		drawSlotBox(graphics, x + 11, y + 65);
 		drawSlotBox(graphics, x + 45, y + 65);
 		for (int row = 0; row < 3; row++) {
@@ -76,16 +80,15 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 			drawSlotBox(graphics, x + 7 + col * 18, y + 183);
 		}
 
-		// Food bar & Antibiotic charge bar inside info panel
 		if (this.menu.hasColony()) {
 			int foodWidth = Math.min(88, (this.menu.getFoodStored() * 88) / 1000);
-			graphics.fill(x + 12, y + 42, x + 100, y + 48, 0xFF1A1410);
-			graphics.fill(x + 12, y + 42, x + 12 + foodWidth, y + 48, 0xFF66BB6A);
+			graphics.fill(x + 12, y + 41, x + 100, y + 46, 0xFF1A1410);
+			graphics.fill(x + 12, y + 41, x + 12 + foodWidth, y + 46, 0xFF66BB6A);
 
 			int antiWidth = Math.min(88, (this.menu.getAntibioticCharge() * 88) / 100);
-			graphics.fill(x + 12, y + 52, x + 100, y + 58, 0xFF1A1410);
+			graphics.fill(x + 12, y + 49, x + 100, y + 54, 0xFF1A1410);
 			int antiColor = this.menu.getAntibioticCharge() >= 25 ? 0xFF29B6F6 : 0xFF4F6D7A;
-			graphics.fill(x + 12, y + 52, x + 12 + antiWidth, y + 58, antiColor);
+			graphics.fill(x + 12, y + 49, x + 12 + antiWidth, y + 54, antiColor);
 		}
 	}
 
@@ -107,18 +110,26 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 			graphics.drawString(this.font, Component.translatable("gui.mymod.empty_line2"), 12, 34, 0xFFCCCCCC, false);
 		} else {
 			AntSpecies sp = this.menu.getSpecies();
-			graphics.drawString(this.font, Component.translatable(sp.translationKey()), 12, 23, 0xFFFFE082, false);
+			graphics.drawString(this.font, Component.translatable(sp.translationKey()), 12, 22, 0xFFFFE082, false);
 			String pop = "Q:" + this.menu.getQueenCount() + " W:" + this.menu.getWorkerCount() + " S:" + this.menu.getSoldierCount();
-			graphics.drawString(this.font, pop, 12, 32, 0xFFE0E0E0, false);
+			graphics.drawString(this.font, pop, 12, 31, 0xFFE0E0E0, false);
 
-			// Compact slot captions
-			graphics.drawString(this.font, Component.translatable("gui.mymod.slot_food"), 31, 69, 0xFF81C784, false);
-			graphics.drawString(this.font, Component.translatable("gui.mymod.slot_filter"), 66, 69, 0xFF90CAF9, false);
+			// Work Zone indicator line right above food/filter slots!
+			if (this.menu.hasWorkZone()) {
+				graphics.drawString(this.font,
+						Component.translatable("gui.mymod.zone_active", this.menu.getWorkZoneSizeX(), this.menu.getWorkZoneSizeZ()),
+						12, 56, 0xFFA5D6A7, false);
+			} else {
+				graphics.drawString(this.font, Component.translatable("gui.mymod.zone_default"), 12, 56, 0xFF9E9E9E, false);
+			}
+
+			graphics.drawString(this.font, Component.translatable("gui.mymod.slot_food"), 31, 70, 0xFF81C784, false);
+			graphics.drawString(this.font, Component.translatable("gui.mymod.slot_filter"), 66, 70, 0xFF90CAF9, false);
 
 			SquadMode mode = this.menu.getSquadMode();
 			String antiPct = this.menu.getAntibioticCharge() + "%";
 			graphics.drawString(this.font, Component.translatable("gui.mymod.anti_short", antiPct), 114, 79, 0xFF0277BD, false);
-			graphics.drawString(this.font, Component.translatable(mode.translationKey()), 114, 10, 0xFFFFF59D, false);
+			graphics.drawString(this.font, Component.translatable(mode.translationKey()), 110, 6, 0xFFFFF59D, false);
 		}
 	}
 

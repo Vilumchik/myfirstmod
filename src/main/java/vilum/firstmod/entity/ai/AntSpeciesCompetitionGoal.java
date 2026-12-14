@@ -27,8 +27,8 @@ public class AntSpeciesCompetitionGoal extends TargetGoal {
 		if (ant.getCaste() == AntCaste.QUEEN || ant.getCaste() == AntCaste.ALATE_PRINCESS || ant.getCaste() == AntCaste.ALATE_MALE) {
 			return false;
 		}
-		// Formicarium ants in Gather mode stay focused on work unless attacked
-		if (ant.getLoyalty() == ColonyLoyalty.FORMICARIUM && ant.getSquadMode() == SquadMode.GATHER) {
+		// Formicarium squads stay loyal to player orders and don't wander off fighting random wild ants
+		if (ant.getLoyalty() == ColonyLoyalty.FORMICARIUM) {
 			return false;
 		}
 		if (this.scanCooldown > 0) {

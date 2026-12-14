@@ -2,6 +2,7 @@ package vilum.firstmod.item;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -14,11 +15,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import vilum.firstmod.block.entity.FormicariumBlockEntity;
 import vilum.firstmod.colony.ColonyLoyalty;
 import vilum.firstmod.colony.SquadMode;
 import vilum.firstmod.entity.AntEntity;
+import vilum.firstmod.registry.ModDataComponents;
 
 import java.util.HashSet;
 import java.util.List;
@@ -26,13 +29,78 @@ import java.util.Set;
 
 /**
  * Pheromone Wand (Феромонна паличка):
- * - Right-click a mob to command your Formicarium Combat Squad to attack it!
- * - Shift + Right-click to recall your deployed Formicarium squads back home!
+ * 1. Right-click a Formicarium -> bind wand to that Formicarium.
+ * 2. Right-click 2 blocks on the ground -> set the rectangular Work Zone for Gather Workers!
+ * 3. Right-click a mob -> direct Combat Soldiers onto that mob (bonus; they also auto-attack whatever you hit!).
+ * 4. Shift + Right-click in air -> recall your deployed Formicarium squads back home.
  */
 public class PheromoneWandItem extends Item {
 
 	public PheromoneWandItem(Properties properties) {
 		super(properties);
+	}
+
+	public static void bindToFormicarium(ItemStack stack, BlockPos pos) {
+		stack.set(ModDataComponents.BOUND_FORMICARIUM, pos);
+		stack.remove(ModDataComponents.ZONE_CORNER_1);
+	}
+
+	@Override
+	public boolean isFoil(ItemStack stack) {
+		return stack.has(ModDataComponents.BOUND_FORMICARIUM);
+	}
+
+	@Override
+	public InteractionResult useOn(UseOnContext context) {
+		Level level = context.getLevel();
+		Player player = context.getPlayer();
+		ItemStack stack = context.getItemInHand();
+		BlockPos clickedPos = context.getClickedPos();
+		if (player == null) {
+			return InteractionResult.PASS;
+		}
+
+		// Binding to Formicarium is handled in FormicariumBlock.useItemOn so GUI doesn't open
+		if (level.getBlockEntity(clickedPos) instanceof FormicariumBlockEntity) {
+			return InteractionResult.PASS;
+		}
+
+		BlockPos boundPos = stack.get(ModDataComponents.BOUND_FORMICARIUM);
+		if (boundPos == null) {
+			if (!level.isClientSide) {
+				player.displayClientMessage(Component.translatable("message.mymod.wand_not_bound"), true);
+			}
+			return InteractionResult.sidedSuccess(level.isClientSide);
+		}
+
+		if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
+			if (!(serverLevel.getBlockEntity(boundPos) instanceof FormicariumBlockEntity formicarium)) {
+				stack.remove(ModDataComponents.BOUND_FORMICARIUM);
+				stack.remove(ModDataComponents.ZONE_CORNER_1);
+				player.displayClientMessage(Component.translatable("message.mymod.wand_formicarium_missing"), true);
+				return InteractionResult.FAIL;
+			}
+			if (!formicarium.hasColony()) {
+				player.displayClientMessage(Component.translatable("message.mymod.formicarium_empty"), true);
+				return InteractionResult.FAIL;
+			}
+
+			BlockPos corner1 = stack.get(ModDataComponents.ZONE_CORNER_1);
+			if (corner1 == null) {
+				stack.set(ModDataComponents.ZONE_CORNER_1, clickedPos);
+				serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+						clickedPos.getX() + 0.5, clickedPos.getY() + 1.2, clickedPos.getZ() + 0.5,
+						10, 0.25, 0.4, 0.25, 0.02);
+				serverLevel.playSound(null, clickedPos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 1.2f);
+				player.displayClientMessage(Component.translatable("message.mymod.zone_corner1_set",
+						clickedPos.getX(), clickedPos.getY(), clickedPos.getZ()), true);
+			} else {
+				formicarium.setWorkZone(serverLevel, corner1, clickedPos, player);
+				stack.remove(ModDataComponents.ZONE_CORNER_1);
+				serverLevel.playSound(null, clickedPos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.5f);
+			}
+		}
+		return InteractionResult.sidedSuccess(level.isClientSide);
 	}
 
 	@Override
@@ -41,7 +109,7 @@ public class PheromoneWandItem extends Item {
 			return InteractionResult.PASS;
 		}
 		if (!player.level().isClientSide && player.level() instanceof ServerLevel serverLevel) {
-			List<AntEntity> myAnts = serverLevel.getEntitiesOfClass(AntEntity.class, player.getBoundingBox().inflate(24.0),
+			List<AntEntity> myAnts = serverLevel.getEntitiesOfClass(AntEntity.class, player.getBoundingBox().inflate(32.0),
 					a -> a.isAlive() && a.getLoyalty() == ColonyLoyalty.FORMICARIUM
 							&& player.getUUID().equals(a.getOwnerUuid())
 							&& a.getSquadMode() == SquadMode.COMBAT);
@@ -61,7 +129,7 @@ public class PheromoneWandItem extends Item {
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
 		if (player.isShiftKeyDown() && !level.isClientSide && level instanceof ServerLevel serverLevel) {
-			List<AntEntity> myAnts = serverLevel.getEntitiesOfClass(AntEntity.class, player.getBoundingBox().inflate(40.0),
+			List<AntEntity> myAnts = serverLevel.getEntitiesOfClass(AntEntity.class, player.getBoundingBox().inflate(48.0),
 					a -> a.isAlive() && a.getLoyalty() == ColonyLoyalty.FORMICARIUM
 							&& player.getUUID().equals(a.getOwnerUuid()));
 			Set<BlockPos> homes = new HashSet<>();
@@ -87,6 +155,16 @@ public class PheromoneWandItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+		BlockPos bound = stack.get(ModDataComponents.BOUND_FORMICARIUM);
+		if (bound != null) {
+			tooltip.add(Component.translatable("tooltip.mymod.wand_bound", bound.getX(), bound.getY(), bound.getZ())
+					.withStyle(ChatFormatting.GREEN));
+			BlockPos c1 = stack.get(ModDataComponents.ZONE_CORNER_1);
+			if (c1 != null) {
+				tooltip.add(Component.translatable("tooltip.mymod.wand_corner1", c1.getX(), c1.getY(), c1.getZ())
+						.withStyle(ChatFormatting.YELLOW));
+			}
+		}
 		tooltip.add(Component.translatable("tooltip.mymod.pheromone_wand").withStyle(ChatFormatting.GRAY));
 	}
 }

@@ -82,6 +82,9 @@ public class FormicariumMenu extends AbstractContainerMenu {
 	public int getFungusLevel() { return this.data.get(9); }
 	public int getAntibioticCharge() { return this.data.get(10); }
 	public SquadMode getSquadMode() { return SquadMode.byOrdinal(this.data.get(11)); }
+	public boolean hasWorkZone() { return this.data.get(12) != 0; }
+	public int getWorkZoneSizeX() { return this.data.get(13); }
+	public int getWorkZoneSizeZ() { return this.data.get(14); }
 
 	@Override
 	public boolean stillValid(Player player) {
