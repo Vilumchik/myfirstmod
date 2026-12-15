@@ -68,46 +68,46 @@ public class AntModel extends EntityModel<AntEntity> {
 						.addBox(-1.0f, -1.5f, 3.0f, 2.0f, 2.0f, 2.0f, CubeDeformation.NONE),
 				PartPose.offset(0.0f, 21.0f, 0.0f));
 
-		// Head + antennae
+		// Head + antennae (integer UV dimensions for crisp pixel alignment)
 		PartDefinition head = thorax.addOrReplaceChild("head",
 				CubeListBuilder.create()
 						.texOffs(20, 0)
-						.addBox(-2.5f, -2.5f, -4.5f, 5.0f, 4.0f, 4.5f, CubeDeformation.NONE)
+						.addBox(-2.5f, -2.5f, -4.0f, 5.0f, 4.0f, 4.0f, CubeDeformation.NONE)
 						// Left antenna
 						.texOffs(40, 0)
-						.addBox(1.2f, -3.5f, -7.5f, 0.8f, 1.0f, 3.5f, CubeDeformation.NONE)
+						.addBox(1.2f, -3.5f, -7.0f, 1.0f, 1.0f, 3.0f, CubeDeformation.NONE)
 						// Right antenna
 						.texOffs(40, 5)
-						.addBox(-2.0f, -3.5f, -7.5f, 0.8f, 1.0f, 3.5f, CubeDeformation.NONE),
+						.addBox(-2.2f, -3.5f, -7.0f, 1.0f, 1.0f, 3.0f, CubeDeformation.NONE),
 				PartPose.offset(0.0f, -0.3f, -3.0f));
 
 		// Mandibles (enlarged for Soldiers)
 		head.addOrReplaceChild("mandibles",
 				CubeListBuilder.create()
 						.texOffs(40, 10)
-						.addBox(0.8f, -0.5f, -6.5f, 1.2f, 1.2f, 2.5f, CubeDeformation.NONE)
+						.addBox(0.8f, -0.5f, -6.0f, 1.0f, 1.0f, 2.0f, CubeDeformation.NONE)
 						.texOffs(40, 14)
-						.addBox(-2.0f, -0.5f, -6.5f, 1.2f, 1.2f, 2.5f, CubeDeformation.NONE),
+						.addBox(-1.8f, -0.5f, -6.0f, 1.0f, 1.0f, 2.0f, CubeDeformation.NONE),
 				PartPose.ZERO);
 
-		// Abdomen / Gaster (enlarged for Queens, textured with loyalty markings!)
+		// Abdomen / Gaster (enlarged for Queens, textured with 360-degree segments & loyalty markings!)
 		thorax.addOrReplaceChild("gaster",
 				CubeListBuilder.create()
 						.texOffs(0, 16)
 						.addBox(-3.0f, -2.8f, 0.0f, 6.0f, 5.0f, 7.0f, CubeDeformation.NONE),
 				PartPose.offset(0.0f, -0.4f, 4.5f));
 
-		// Translucent Nuptial Flight Wings
+		// Paper-thin Bee-style Nuptial Flight Wings (0-thick planes with crisp veined cutout texture!)
 		thorax.addOrReplaceChild("left_wing",
 				CubeListBuilder.create()
 						.texOffs(28, 18)
-						.addBox(0.0f, 0.0f, -1.0f, 8.0f, 0.4f, 4.0f, CubeDeformation.NONE),
+						.addBox(0.0f, 0.0f, -1.0f, 8.0f, 0.0f, 4.0f, CubeDeformation.NONE),
 				PartPose.offset(1.5f, -2.1f, -0.5f));
 
 		thorax.addOrReplaceChild("right_wing",
 				CubeListBuilder.create()
 						.texOffs(28, 24)
-						.addBox(-8.0f, 0.0f, -1.0f, 8.0f, 0.4f, 4.0f, CubeDeformation.NONE),
+						.addBox(-8.0f, 0.0f, -1.0f, 8.0f, 0.0f, 4.0f, CubeDeformation.NONE),
 				PartPose.offset(-1.5f, -2.1f, -0.5f));
 
 		// 6 jointed legs
