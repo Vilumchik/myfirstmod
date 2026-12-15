@@ -1,6 +1,7 @@
 package vilum.firstmod.worldgen;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -18,31 +19,32 @@ import vilum.firstmod.colony.ColonyLoyalty;
 import vilum.firstmod.registry.ModBlocks;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Biologically authentic Anthill Generator inspired by real myrmecology casts (Walter Tschinkel)
- * & Ukrainian Wikipedia (Мурашник):
- *
- * 1. Smooth Sculpted Conical Surface Dome (1.4..2.9 blocks tall, 5..8 blocks wide) built from
- *    8-layer AntDomeLayerBlocks — organically rounded like real forest/earthen cones, anchored to slopes!
- * 2. Solarium ("Солярій") warm horizontal warming chambers tucked right inside the sun-heated dome roof!
- * 3. Microclimate Burrow Entrances (AntEntranceBlock) around the dome skirt that open at dawn so ants
- *    stream out freely and close at dusk to conserve nest warmth!
- * 4. Dense Upper Crown Cluster directly under the dome: tightly stacked flat 1-block-tall pancake
- *    chambers (Nurseries, Granaries / Leafcutter Fungus Gardens, Cemetery/Refuse chamber).
- * 5. 1 to 3 DEEP Helical / Zigzagging Vertical 1x1 Walkable Shafts plunging 14..26 blocks underground,
- *    with flat horizontal pancake side-chambers branching off like petals (denser near top, sparser deeper),
- *    ending at the deep Royal Queen's Chamber and Wintering ("Зимувальна") Chamber below frost line!
+ * Biologically authentic Anthill Generator (Walter Tschinkel cast + Ukrainian Wikipedia):
+ * - Watertight smooth 8-layer conical surface dome (ZERO accidental holes or floating skirt layers!)
+ * - Cardinal-aligned species-matched AntEntranceBlock doorways embedded flush into the dome skirt,
+ *   facing outward with guaranteed solid dome roof directly above every entry tunnel!
+ * - Solarium ("Солярій") carved ONLY under solid dome roof inside the thick core!
+ * - Dense upper crown + 1..3 deep helical/zigzagging 1x1 shafts with flat horizontal pancake chambers,
+ *   deep Royal Queen's Chamber, and Wintering ("Зимувальна") Chamber.
+ * - 100% uniform AntSoilBlock lining on ALL underground chamber walls, floors, ceilings, and tunnels!
  */
 public class AntHillStructureBuilder {
 
 	private enum ChamberKind { SOLARIUM, NURSERY, FOOD, CEMETERY, GUARD, QUEEN, WINTERING }
 
 	private record FlatChamber(BlockPos center, int rx, int rz, int height, ChamberKind kind) {
+	}
+
+	private record EntrancePlacement(BlockPos pos, Direction facing) {
 	}
 
 	public static BlockState getMoundBlockForSpecies(AntSpecies species) {
@@ -86,26 +88,25 @@ public class AntHillStructureBuilder {
 	public static boolean buildAnthill(WorldGenLevel level, BlockPos surfacePos, AntSpecies species,
 									   ColonyLoyalty loyalty, @Nullable UUID ownerUuid,
 									   AntHillSize size, RandomSource random) {
-		// Continuous organic parameters per colony so NO two anthills are ever alike!
 		int shaftCount = switch (size) {
 			case SMALL -> 1;
 			case MEDIUM -> 2;
 			case LARGE -> 3;
 		};
 		float domeRadius = switch (size) {
-			case SMALL -> 2.4f + random.nextFloat() * 0.6f;  // ~5 blocks across
-			case MEDIUM -> 3.1f + random.nextFloat() * 0.7f; // ~6-7 blocks across
-			case LARGE -> 3.8f + random.nextFloat() * 0.8f;  // ~8-9 blocks across
+			case SMALL -> 2.8f + random.nextFloat() * 0.4f;  // ~6 blocks across
+			case MEDIUM -> 3.4f + random.nextFloat() * 0.5f; // ~7-8 blocks across
+			case LARGE -> 4.1f + random.nextFloat() * 0.6f;  // ~9 blocks across
 		};
 		float domePeakHeight = switch (size) {
-			case SMALL -> 1.35f + random.nextFloat() * 0.45f; // ~1.5 blocks tall
-			case MEDIUM -> 1.85f + random.nextFloat() * 0.55f; // ~2.1 blocks tall
-			case LARGE -> 2.45f + random.nextFloat() * 0.65f; // ~2.8 blocks tall (matches Photo 2 & 3!)
+			case SMALL -> 1.65f + random.nextFloat() * 0.35f; // ~1.8 blocks tall
+			case MEDIUM -> 2.15f + random.nextFloat() * 0.45f; // ~2.3 blocks tall
+			case LARGE -> 2.65f + random.nextFloat() * 0.55f;  // ~2.9 blocks tall
 		};
 		int maxDepth = switch (size) {
-			case SMALL -> 12 + random.nextInt(5);   // 12..16 blocks deep
-			case MEDIUM -> 17 + random.nextInt(6);  // 17..22 blocks deep
-			case LARGE -> 22 + random.nextInt(7);   // 22..28 blocks deep (matches Photo 1!)
+			case SMALL -> 12 + random.nextInt(5);
+			case MEDIUM -> 17 + random.nextInt(6);
+			case LARGE -> 22 + random.nextInt(7);
 		};
 
 		int minBuildLimit = level.getMinBuildHeight() + 8;
@@ -121,26 +122,26 @@ public class AntHillStructureBuilder {
 				: ModBlocks.ANT_FOOD_STORAGE.defaultBlockState();
 
 		// =========================================================================
-		// PART 1: SCULPT SMOOTH CONICAL SURFACE DOME (Photos 2 & 3)
+		// PART 1: SCULPT WATERTIGHT SMOOTH CONICAL SURFACE DOME (Photos 2 & 3)
 		// =========================================================================
 		double phaseA = random.nextDouble() * Math.PI * 2.0;
 		double phaseB = random.nextDouble() * Math.PI * 2.0;
 		int rCeil = Mth.ceil(domeRadius) + 1;
 
 		Set<BlockPos> domeSolidCells = new HashSet<>();
+		Map<Long, Integer> columnHeightEighths = new HashMap<>();
 		int apexTopY = surfacePos.getY();
 
 		for (int dx = -rCeil; dx <= rCeil; dx++) {
 			for (int dz = -rCeil; dz <= rCeil; dz++) {
 				double dist = Math.sqrt(dx * dx + dz * dz);
 				double angle = Math.atan2(dz, dx);
-				double wobble = 0.08 * Math.sin(angle * 3.0 + phaseA) + 0.05 * Math.cos(angle * 5.0 + phaseB);
+				double wobble = 0.06 * Math.sin(angle * 3.0 + phaseA) + 0.04 * Math.cos(angle * 5.0 + phaseB);
 				double rNorm = Math.max(0.0, (dist / domeRadius) + wobble);
 				if (rNorm >= 1.0) {
 					continue;
 				}
-				// Authentic rounded cone silhouette: steep organic earthen cone with smooth peak
-				double profile = Math.pow(Math.cos(rNorm * Math.PI * 0.5), 1.12);
+				double profile = Math.pow(Math.cos(rNorm * Math.PI * 0.5), 1.08);
 				double totalHeight = domePeakHeight * profile;
 				int totalEighths = Math.max(1, (int) Math.round(totalHeight * 8.0));
 
@@ -149,8 +150,9 @@ public class AntHillStructureBuilder {
 
 				int gx = surfacePos.getX() + dx;
 				int gz = surfacePos.getZ() + dz;
+				columnHeightEighths.put(BlockPos.asLong(gx, 0, gz), totalEighths);
+
 				int localGroundY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz);
-				// Anchor skirt cleanly into slopes so nothing ever floats
 				int baseY = Math.min(surfacePos.getY(), localGroundY);
 				for (int y = baseY; y < surfacePos.getY(); y++) {
 					BlockPos fill = new BlockPos(gx, y, gz);
@@ -178,49 +180,83 @@ public class AntHillStructureBuilder {
 		}
 
 		// =========================================================================
-		// PART 2: CARVE SOLARIUM + DENSE UPPER CROWN + 1..3 DEEP HELICAL SHAFTS (Photo 1!)
+		// PART 2: CARVE WATERTIGHT SOLARIUM + CARDINAL ENTRANCES + CROWN + DEEP HELICAL SHAFTS
 		// =========================================================================
 		Set<BlockPos> airCells = new HashSet<>();
 		List<FlatChamber> chambers = new ArrayList<>();
-		List<BlockPos> entrancePositions = new ArrayList<>();
+		List<EntrancePlacement> entrances = new ArrayList<>();
+		Set<BlockPos> entrancePosSet = new HashSet<>();
 
 		int cx = surfacePos.getX();
 		int cz = surfacePos.getZ();
 		int groundY = surfacePos.getY();
 
-		// 2A. Solarium ("Солярій") inside the warm sun-heated lower dome (groundY)!
+		// 2A. Solarium ("Солярій") tucked ONLY inside the thick central core (strictly under dome roof!)
 		BlockPos solariumCenter = new BlockPos(cx, groundY, cz);
-		chambers.add(new FlatChamber(solariumCenter, 1, 1, 1, ChamberKind.SOLARIUM));
-
-		// 2B. Natural ground-level burrow entrances (AntEntranceBlock) around dome perimeter (2..4 doors)
-		//     Connect straight into the Solarium via short level 1x1 walkable corridors so ants NEVER get stuck!
-		int entranceCount = (size == AntHillSize.LARGE) ? 4 : (size == AntHillSize.MEDIUM ? 3 : 2);
-		double entBaseAng = random.nextDouble() * Math.PI * 2.0;
-		for (int e = 0; e < entranceCount; e++) {
-			double ang = entBaseAng + (e * Math.PI * 2.0 / entranceCount) + (random.nextDouble() - 0.5) * 0.35;
-			int ex = cx + (int) Math.round(Math.cos(ang) * (domeRadius - 0.2));
-			int ez = cz + (int) Math.round(Math.sin(ang) * (domeRadius - 0.2));
-			BlockPos entPos = new BlockPos(ex, groundY, ez);
-			entrancePositions.add(entPos);
-
-			// Clear outside doorstep right in front of the entrance mouth
-			int outX = cx + (int) Math.round(Math.cos(ang) * (domeRadius + 1.0));
-			int outZ = cz + (int) Math.round(Math.sin(ang) * (domeRadius + 1.0));
-			BlockPos outsidePos = new BlockPos(outX, groundY, outZ);
-			if (domeSolidCells.contains(outsidePos)) {
-				airCells.add(outsidePos);
+		airCells.add(solariumCenter);
+		// Only expand Solarium into adjacent cardinal cells that have a FULL roof above groundY!
+		for (Direction d : Direction.Plane.HORIZONTAL) {
+			BlockPos adj = solariumCenter.relative(d);
+			int h8 = columnHeightEighths.getOrDefault(BlockPos.asLong(adj.getX(), 0, adj.getZ()), 0);
+			if (h8 >= 12) { // >= 1.5 blocks tall -> guaranteed thick dome roof above Solarium!
+				airCells.add(adj);
 			}
-			// Walkable level 1x1 tunnel from entrance straight into Solarium!
-			carveWalkableConnector(airCells, entPos, solariumCenter, random);
+		}
+		chambers.add(new FlatChamber(solariumCenter, 0, 0, 1, ChamberKind.SOLARIUM));
+
+		// 2B. Cardinal-aligned AntEntranceBlock burrow mouths embedded FLUSH into the dome slope!
+		//     Every archway faces strictly OUTWARD along its cardinal direction & matches species texture!
+		List<Direction> dirs = new ArrayList<>(List.of(Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST));
+		Collections.shuffle(dirs, new java.util.Random(random.nextLong()));
+		int entranceCount = (size == AntHillSize.LARGE) ? 4 : (size == AntHillSize.MEDIUM ? 3 : 2);
+
+		for (int e = 0; e < entranceCount; e++) {
+			Direction dir = dirs.get(e);
+			// Find the exact outermost column along `dir` where the dome is at least 1 block tall (>= 8 eighths)
+			int chosenDist = 1;
+			for (int d = 1; d <= rCeil; d++) {
+				int tx = cx + dir.getStepX() * d;
+				int tz = cz + dir.getStepZ() * d;
+				int h8 = columnHeightEighths.getOrDefault(BlockPos.asLong(tx, 0, tz), 0);
+				if (h8 >= 8) {
+					chosenDist = d;
+				}
+			}
+
+			BlockPos entPos = new BlockPos(cx + dir.getStepX() * chosenDist, groundY, cz + dir.getStepZ() * chosenDist);
+			entrances.add(new EntrancePlacement(entPos, dir));
+			entrancePosSet.add(entPos);
+
+			// Straight 1x1 inward passage from entPos back to solariumCenter (NEVER breaking sideways out of the dome!)
+			for (int d = 1; d < chosenDist; d++) {
+				BlockPos step = new BlockPos(cx + dir.getStepX() * d, groundY, cz + dir.getStepZ() * d);
+				airCells.add(step);
+				// Guarantee solid dome roof over every single block of the inward passage!
+				if (!domeSolidCells.contains(step.above())) {
+					level.setBlock(step.above(), domeBlock.defaultBlockState().setValue(AntDomeLayerBlock.LAYERS, 6), Block.UPDATE_CLIENTS);
+					domeSolidCells.add(step.above());
+				}
+			}
+
+			// Clear ONLY the thin outer skirt lip directly in front of the archway so ants walk cleanly out onto grass!
+			for (int outD = chosenDist + 1; outD <= rCeil; outD++) {
+				BlockPos outside = new BlockPos(cx + dir.getStepX() * outD, groundY, cz + dir.getStepZ() * outD);
+				if (domeSolidCells.contains(outside)) {
+					level.setBlock(outside, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+					domeSolidCells.remove(outside);
+				}
+				if (domeSolidCells.contains(outside.above())) {
+					level.setBlock(outside.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+					domeSolidCells.remove(outside.above());
+				}
+			}
 		}
 
-		// 2C. Dense Upper Crown Cluster right below the dome (y = groundY - 2 down to groundY - 6)
-		//     Mirrors the dense tightly-stacked top cluster in Walter Tschinkel's real ant nest cast (Photo 1)!
+		// 2C. Dense Upper Crown Cluster directly under the dome (y = groundY - 2 down to groundY - 6)
 		int minTerrainNearby = findMinSurfaceY(level, surfacePos, Mth.ceil(domeRadius) + 2);
 		int crownTopY = Math.min(groundY - 2, minTerrainNearby - 2);
 		BlockPos crownHub = new BlockPos(cx, crownTopY, cz);
 
-		// Walkable spiral connector from Solarium down into Crown Hub
 		carveWalkableHelixSegment(airCells, solariumCenter, crownHub, random);
 
 		int crownChamberCount = (size == AntHillSize.LARGE) ? 8 : (size == AntHillSize.MEDIUM ? 6 : 4);
@@ -230,8 +266,8 @@ public class AntHillStructureBuilder {
 
 		for (int i = 0; i < crownChamberCount; i++) {
 			double ang = crownBaseAng + i * 2.39996 + (random.nextDouble() - 0.5) * 0.5;
-			double rad = 2.0 + random.nextDouble() * (domeRadius * 0.85);
-			int dy = -(i % 3) * 2; // Tightly stacked horizontal layers separated by 1-block soil ceilings!
+			double rad = 2.2 + random.nextDouble() * (domeRadius * 0.85);
+			int dy = -(i % 3) * 2;
 			BlockPos cPos = new BlockPos(
 					cx + (int) Math.round(Math.cos(ang) * rad),
 					crownTopY + dy,
@@ -240,7 +276,7 @@ public class AntHillStructureBuilder {
 			ChamberKind kind;
 			if (i == 0) kind = ChamberKind.NURSERY;
 			else if (i == 1) kind = ChamberKind.FOOD;
-			else if (i == 2) kind = ChamberKind.CEMETERY; // "Кладовище" / смітник in upper side zone!
+			else if (i == 2) kind = ChamberKind.CEMETERY;
 			else kind = (i % 2 == 0) ? ChamberKind.NURSERY : ChamberKind.FOOD;
 
 			int rx = 1 + (random.nextFloat() < 0.35f ? 1 : 0);
@@ -251,15 +287,13 @@ public class AntHillStructureBuilder {
 			crownNodes.add(cPos);
 		}
 
-		// 2D. 1 to 3 DEEP Winding Helical / Zigzagging Vertical Shafts (EXACTLY like Photo 1!)
-		//     Each shaft plunges deep underground with flat horizontal pancake chambers branching off like leaves!
+		// 2D. 1 to 3 DEEP Winding Helical / Zigzagging Vertical Shafts + Flat Pancake Chambers (Photo 1!)
 		double shaftAngleBase = random.nextDouble() * Math.PI * 2.0;
 		BlockPos primaryQueenPos = crownHub;
 		BlockPos primaryWinteringPos = crownHub;
 		int deepestQueenY = Integer.MAX_VALUE;
 
 		for (int s = 0; s < shaftCount; s++) {
-			// Spread multiple shafts gracefully apart (like the 3 parallel winding columns in Photo 1!)
 			int startX, startZ;
 			if (shaftCount == 1) {
 				startX = cx;
@@ -271,15 +305,12 @@ public class AntHillStructureBuilder {
 				startZ = cz + (int) Math.round(Math.sin(ang) * spread);
 			}
 			int shaftStartY = crownTopY - 4;
-			// Central/first shaft goes deepest; side shafts vary organically in depth just like Photo 1!
 			int thisShaftDepth = (s == 0) ? maxDepth : (int) (maxDepth * (0.72f + random.nextFloat() * 0.25f));
 			int shaftBottomY = groundY - thisShaftDepth;
 
 			BlockPos shaftTop = new BlockPos(startX, shaftStartY, startZ);
-			// Connect top of this shaft to nearest crown node
 			carveWalkableConnector(airCells, findNearest(shaftTop, crownNodes), shaftTop, random);
 
-			// Walk down the winding helical / zigzagging 1x1 walkable shaft!
 			int curX = startX;
 			int curZ = startZ;
 			int curY = shaftStartY;
@@ -291,22 +322,19 @@ public class AntHillStructureBuilder {
 			while (curY > shaftBottomY) {
 				airCells.add(new BlockPos(curX, curY, curZ));
 
-				// Advance horizontally by 1 block along a winding corkscrew/zigzag (Photo 1 signature!)
 				if (random.nextFloat() < 0.72f) {
 					helixPhase = (helixPhase + helixDir + 4) % 4;
 				} else {
-					helixDir = -helixDir; // Occasional gentle zigzag reversal!
+					helixDir = -helixDir;
 					helixPhase = (helixPhase + helixDir + 4) % 4;
 				}
 				int nextX = curX + cardinals[helixPhase][0];
 				int nextZ = curZ + cardinals[helixPhase][1];
-				// Keep each winding shaft meandering smoothly around its own vertical column (never drifting 20 blocks sideways)
 				if (Math.abs(nextX - startX) > 2 || Math.abs(nextZ - startZ) > 2) {
 					nextX = curX + Integer.compare(startX, curX);
 					nextZ = curZ + Integer.compare(startZ, curZ);
 				}
 
-				// Carve 1x1 walkable step: horizontal step at curY, then drop 1 block to curY - 1!
 				airCells.add(new BlockPos(nextX, curY, nextZ));
 				curX = nextX;
 				curZ = nextZ;
@@ -314,8 +342,6 @@ public class AntHillStructureBuilder {
 				airCells.add(new BlockPos(curX, curY, curZ));
 				blocksSinceLastChamber++;
 
-				// Branch flat horizontal pancake chambers along the shaft!
-				// Denser near upper half (every 2-3 blocks), sparser near bottom (every 4-5 blocks) — just like Photo 1!
 				float progress = (float) (shaftStartY - curY) / Math.max(1, (shaftStartY - shaftBottomY));
 				int desiredGap = progress < 0.45f ? (2 + random.nextInt(2)) : (3 + random.nextInt(3));
 
@@ -343,20 +369,15 @@ public class AntHillStructureBuilder {
 					int rx = (progress < 0.5f && random.nextBoolean()) ? 2 : 1;
 					int rz = 1;
 					chambers.add(new FlatChamber(sideChamberPos, rx, rz, 1, sideKind));
-					// Short narrow 1x1 horizontal neck connecting shaft -> flat pancake chamber!
 					carveWalkableConnector(airCells, new BlockPos(curX, curY, curZ), sideChamberPos, random);
 				}
 			}
 
-			// Bottom terminal chamber of each shaft:
-			// Shaft 0 (deepest) ends in the Royal Queen's Chamber + nearby Wintering Chamber!
-			// Additional shafts end in deep Wintering / Hibernation Chambers ("Зимувальні камери" — Wikipedia)!
 			BlockPos terminalPos = new BlockPos(curX, curY, curZ);
 			if (s == 0) {
 				chambers.add(new FlatChamber(terminalPos, 2, 1, 2, ChamberKind.QUEEN));
 				primaryQueenPos = terminalPos;
 				deepestQueenY = curY;
-				// Adjacent deep wintering alcove 3 blocks off the bottom
 				BlockPos winterPos = terminalPos.offset(random.nextBoolean() ? 3 : -3, -1, 0);
 				chambers.add(new FlatChamber(winterPos, 1, 1, 1, ChamberKind.WINTERING));
 				carveWalkableConnector(airCells, terminalPos, winterPos, random);
@@ -369,39 +390,35 @@ public class AntHillStructureBuilder {
 			}
 		}
 
-		// Add every flat horizontal pancake chamber's interior to airCells!
+		// Add every flat underground pancake chamber's interior (skip Solarium since it was already safely carved!)
 		for (FlatChamber ch : chambers) {
-			addFlatPancakeChamber(airCells, ch.center(), ch.rx(), ch.rz(), ch.height());
+			if (ch.kind() != ChamberKind.SOLARIUM) {
+				addFlatPancakeChamber(airCells, ch.center(), ch.rx(), ch.rz(), ch.height());
+			}
 		}
 
 		// =========================================================================
-		// PART 3: CLEAN EARTHEN LINING + CARVE OPEN AIR + POPULATE CHAMBERS!
+		// PART 3: 100% UNIFORM ANT_SOIL UNDERGROUND LINING + CARVE OPEN AIR!
 		// =========================================================================
-		// Line floors underneath every air cell and seal any accidental cave leaks with packed AntSoilBlock
-		// (without bloating the delicate thin zigzag shaft geometry into a giant ugly solid box!)
-		Set<BlockPos> floorAndLeakCells = new HashSet<>();
+		// Wrap EVERY underground air cell's surrounding 3x3x3 neighbors strictly below local ground
+		// with packed AntSoilBlock so NO vanilla dirt/stone ever mixes into underground chamber walls!
+		Set<BlockPos> soilLiningCells = new HashSet<>();
 		for (BlockPos air : airCells) {
-			BlockPos floor = air.below();
-			if (!airCells.contains(floor) && !domeSolidCells.contains(floor)) {
-				floorAndLeakCells.add(floor);
-			}
-			// Seal side/ceiling openings ONLY if they break into an existing natural cave/water pocket
 			for (int dx = -1; dx <= 1; dx++) {
 				for (int dy = -1; dy <= 1; dy++) {
 					for (int dz = -1; dz <= 1; dz++) {
-						if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) != 1) continue;
 						BlockPos nb = air.offset(dx, dy, dz);
-						if (!airCells.contains(nb) && !domeSolidCells.contains(nb) && !entrancePositions.contains(nb)) {
+						if (!airCells.contains(nb) && !domeSolidCells.contains(nb) && !entrancePosSet.contains(nb)) {
 							int localG = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, nb.getX(), nb.getZ());
-							if (nb.getY() < localG && (level.getBlockState(nb).isAir() || !level.getFluidState(nb).isEmpty())) {
-								floorAndLeakCells.add(nb);
+							if (nb.getY() < localG && nb.getY() < groundY) {
+								soilLiningCells.add(nb);
 							}
 						}
 					}
 				}
 			}
 		}
-		for (BlockPos p : floorAndLeakCells) {
+		for (BlockPos p : soilLiningCells) {
 			level.setBlock(p, soil, Block.UPDATE_CLIENTS);
 		}
 
@@ -410,13 +427,17 @@ public class AntHillStructureBuilder {
 			level.setBlock(air, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 		}
 
-		// Place AntEntranceBlock burrow doors around the dome base skirt!
-		for (BlockPos entPos : entrancePositions) {
-			level.setBlock(entPos, ModBlocks.ANT_ENTRANCE.defaultBlockState().setValue(AntEntranceBlock.OPEN, true), Block.UPDATE_CLIENTS);
-			// Ensure solid soil directly underneath entrance mouth
-			if (level.getBlockState(entPos.below()).isAir()) {
-				level.setBlock(entPos.below(), soil, Block.UPDATE_CLIENTS);
-			}
+		// Place directional, species-matched AntEntranceBlock burrow doors flush in the dome!
+		List<BlockPos> entrancePosList = new ArrayList<>();
+		for (EntrancePlacement ep : entrances) {
+			BlockPos pos = ep.pos();
+			entrancePosList.add(pos);
+			level.setBlock(pos, ModBlocks.ANT_ENTRANCE.defaultBlockState()
+					.setValue(AntEntranceBlock.FACING, ep.facing())
+					.setValue(AntEntranceBlock.OPEN, true)
+					.setValue(AntEntranceBlock.SPECIES, species), Block.UPDATE_CLIENTS);
+			// Ensure solid packed soil directly beneath the entrance threshold
+			level.setBlock(pos.below(), soil, Block.UPDATE_CLIENTS);
 		}
 
 		// Seamlessly integrate the Colony Core AntMoundBlock right at the crest of the smooth dome!
@@ -449,31 +470,25 @@ public class AntHillStructureBuilder {
 					placeIfAir(level, ch.center(), ModBlocks.ANT_TRASH.defaultBlockState());
 				}
 				case WINTERING -> {
-					// Wintering chamber below frost line stores winter reserves!
 					placeIfAir(level, ch.center().north(), foodBlock);
 				}
 				default -> { }
 			}
 		}
 
-		// Configure AntMoundBlockEntity with all chamber coordinates & day/night burrow doors!
 		if (level.getBlockEntity(moundCorePos) instanceof AntMoundBlockEntity moundBe) {
 			moundBe.configureStructure(
 					loyalty, ownerUuid, size, chambers.size(),
 					primaryQueenPos, primaryNursery, primaryFood, primaryTrash,
-					solariumCenter, primaryWinteringPos, entrancePositions
+					solariumCenter, primaryWinteringPos, entrancePosList
 			);
 		}
 		return true;
 	}
 
-	/**
-	 * Carves a realistic flat, horizontal pancake-like oval chamber (1 block tall, wide & flat — Photo 1!).
-	 */
 	private static void addFlatPancakeChamber(Set<BlockPos> airCells, BlockPos center, int rx, int rz, int height) {
 		for (int dx = -rx; dx <= rx; dx++) {
 			for (int dz = -rz; dz <= rz; dz++) {
-				// Elliptical/rounded pancake silhouette
 				double norm = ((double) (dx * dx) / Math.max(1.0, (rx + 0.35) * (rx + 0.35)))
 						+ ((double) (dz * dz) / Math.max(1.0, (rz + 0.35) * (rz + 0.35)));
 				if (norm <= 1.0) {
@@ -485,9 +500,6 @@ public class AntHillStructureBuilder {
 		}
 	}
 
-	/**
-	 * Carves a narrow 1x1 walkable horizontal/sloped connector with organic winding turns.
-	 */
 	private static void carveWalkableConnector(Set<BlockPos> airCells, BlockPos from, BlockPos to, RandomSource random) {
 		int x = from.getX();
 		int y = from.getY();
@@ -518,16 +530,12 @@ public class AntHillStructureBuilder {
 
 			int remHoriz = Math.abs(to.getX() - x) + Math.abs(to.getZ() - z);
 			if (dy != 0 && (!movedHoriz || Math.abs(dy) >= remHoriz || random.nextFloat() < 0.45f)) {
-				// Step clearance so ants walk smoothly up/down 1-block steps
 				airCells.add(new BlockPos(x, y, z));
 				y += Integer.signum(dy);
 			}
 		}
 	}
 
-	/**
-	 * Short walkable 1x1 helical step-down from the dome's Solarium into the upper crown hub.
-	 */
 	private static void carveWalkableHelixSegment(Set<BlockPos> airCells, BlockPos top, BlockPos bottom, RandomSource random) {
 		int dir = random.nextBoolean() ? 1 : -1;
 		int[][] ring = {{1, 0}, {1, dir}, {0, dir}, {-1, dir}, {-1, 0}, {0, 0}};

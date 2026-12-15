@@ -1,10 +1,94 @@
 {
   "variants": {
-    "open=true": {
-      "model": "mymod:block/ant_entrance_open"
+    "facing=north,open=true,species=harvester": {
+      "model": "mymod:block/ant_entrance_harvester_open"
     },
-    "open=false": {
-      "model": "mymod:block/ant_entrance_closed"
+    "facing=north,open=false,species=harvester": {
+      "model": "mymod:block/ant_entrance_harvester_closed"
+    },
+    "facing=east,open=true,species=harvester": {
+      "model": "mymod:block/ant_entrance_harvester_open",
+      "y": 90
+    },
+    "facing=east,open=false,species=harvester": {
+      "model": "mymod:block/ant_entrance_harvester_closed",
+      "y": 90
+    },
+    "facing=south,open=true,species=harvester": {
+      "model": "mymod:block/ant_entrance_harvester_open",
+      "y": 180
+    },
+    "facing=south,open=false,species=harvester": {
+      "model": "mymod:block/ant_entrance_harvester_closed",
+      "y": 180
+    },
+    "facing=west,open=true,species=harvester": {
+      "model": "mymod:block/ant_entrance_harvester_open",
+      "y": 270
+    },
+    "facing=west,open=false,species=harvester": {
+      "model": "mymod:block/ant_entrance_harvester_closed",
+      "y": 270
+    },
+    "facing=north,open=true,species=pharaoh": {
+      "model": "mymod:block/ant_entrance_pharaoh_open"
+    },
+    "facing=north,open=false,species=pharaoh": {
+      "model": "mymod:block/ant_entrance_pharaoh_closed"
+    },
+    "facing=east,open=true,species=pharaoh": {
+      "model": "mymod:block/ant_entrance_pharaoh_open",
+      "y": 90
+    },
+    "facing=east,open=false,species=pharaoh": {
+      "model": "mymod:block/ant_entrance_pharaoh_closed",
+      "y": 90
+    },
+    "facing=south,open=true,species=pharaoh": {
+      "model": "mymod:block/ant_entrance_pharaoh_open",
+      "y": 180
+    },
+    "facing=south,open=false,species=pharaoh": {
+      "model": "mymod:block/ant_entrance_pharaoh_closed",
+      "y": 180
+    },
+    "facing=west,open=true,species=pharaoh": {
+      "model": "mymod:block/ant_entrance_pharaoh_open",
+      "y": 270
+    },
+    "facing=west,open=false,species=pharaoh": {
+      "model": "mymod:block/ant_entrance_pharaoh_closed",
+      "y": 270
+    },
+    "facing=north,open=true,species=leafcutter": {
+      "model": "mymod:block/ant_entrance_leafcutter_open"
+    },
+    "facing=north,open=false,species=leafcutter": {
+      "model": "mymod:block/ant_entrance_leafcutter_closed"
+    },
+    "facing=east,open=true,species=leafcutter": {
+      "model": "mymod:block/ant_entrance_leafcutter_open",
+      "y": 90
+    },
+    "facing=east,open=false,species=leafcutter": {
+      "model": "mymod:block/ant_entrance_leafcutter_closed",
+      "y": 90
+    },
+    "facing=south,open=true,species=leafcutter": {
+      "model": "mymod:block/ant_entrance_leafcutter_open",
+      "y": 180
+    },
+    "facing=south,open=false,species=leafcutter": {
+      "model": "mymod:block/ant_entrance_leafcutter_closed",
+      "y": 180
+    },
+    "facing=west,open=true,species=leafcutter": {
+      "model": "mymod:block/ant_entrance_leafcutter_open",
+      "y": 270
+    },
+    "facing=west,open=false,species=leafcutter": {
+      "model": "mymod:block/ant_entrance_leafcutter_closed",
+      "y": 270
     }
   }
 }
