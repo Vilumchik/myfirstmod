@@ -96,5 +96,8 @@
   "message.mymod.no_soldiers_to_dispatch": "No soldier ants available inside the Formicarium for combat!",
   "message.mymod.squad_dispatched": "Dispatched a squad of %s ants (%s)!",
   "message.mymod.squad_recalled": "Recalled %s ants back to the Formicarium.",
-  "message.mymod.squad_target_set": "Combat squad (%s ants) targeting enemy!"
+  "message.mymod.squad_target_set": "Combat squad (%s ants) targeting enemy!",
+
+  "subtitles.mymod.entity.ant.hurt": "Ant stridulates",
+  "subtitles.mymod.entity.ant.death": "Ant dies"
 }

@@ -96,5 +96,8 @@
   "message.mymod.no_soldiers_to_dispatch": "У формікарії немає воїнів для бойового відряду!",
   "message.mymod.squad_dispatched": "Випущено відряд із %s мурах (%s)!",
   "message.mymod.squad_recalled": "Відкликано %s мурах назад у формікарій.",
-  "message.mymod.squad_target_set": "Бойовий відряд (%s мурах) атакує ціль!"
+  "message.mymod.squad_target_set": "Бойовий відряд (%s мурах) атакує ціль!",
+
+  "subtitles.mymod.entity.ant.hurt": "Мураха стрекоче",
+  "subtitles.mymod.entity.ant.death": "Мураха гине"
 }

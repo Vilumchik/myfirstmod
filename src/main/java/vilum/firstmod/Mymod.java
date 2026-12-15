@@ -28,6 +28,7 @@ import vilum.firstmod.registry.ModDataComponents;
 import vilum.firstmod.registry.ModEntities;
 import vilum.firstmod.registry.ModItems;
 import vilum.firstmod.registry.ModMenus;
+import vilum.firstmod.registry.ModSounds;
 import vilum.firstmod.worldgen.AntHillSize;
 import vilum.firstmod.worldgen.AntHillStructureBuilder;
 import vilum.firstmod.worldgen.ModWorldGen;
@@ -46,6 +47,7 @@ public class Mymod implements ModInitializer {
 		ModEntities.register();
 		ModItems.register();
 		ModMenus.register();
+		ModSounds.register();
 		ModWorldGen.register();
 		FormicariumActionPayload.registerServer();
 

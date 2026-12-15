@@ -50,6 +50,7 @@ import vilum.firstmod.entity.ai.AntSquadCombatGoal;
 import vilum.firstmod.entity.ai.AntSquadCombatTargetGoal;
 import vilum.firstmod.entity.ai.AntSquadGatherGoal;
 import vilum.firstmod.registry.ModItems;
+import vilum.firstmod.registry.ModSounds;
 
 import java.util.List;
 import java.util.UUID;
@@ -480,12 +481,22 @@ public class AntEntity extends PathfinderMob {
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource) {
-		return SoundEvents.SILVERFISH_HURT;
+		return ModSounds.ANT_HURT;
 	}
 
 	@Override
 	protected SoundEvent getDeathSound() {
-		return SoundEvents.SILVERFISH_DEATH;
+		return ModSounds.ANT_DEATH;
+	}
+
+	@Override
+	public float getVoicePitch() {
+		float base = switch (getCaste()) {
+			case QUEEN -> 0.88f;
+			case SOLDIER -> 0.96f;
+			default -> 1.06f;
+		};
+		return (this.random.nextFloat() - this.random.nextFloat()) * 0.14f + base;
 	}
 
 	@Override

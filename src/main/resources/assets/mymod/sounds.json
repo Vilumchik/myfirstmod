@@ -1,0 +1,19 @@
+{
+  "entity.ant.hurt": {
+    "subtitle": "subtitles.mymod.entity.ant.hurt",
+    "sounds": [
+      { "name": "mymod:entity/ant/hurt1", "volume": 1.0, "pitch": 1.0 },
+      { "name": "mymod:entity/ant/hurt2", "volume": 1.0, "pitch": 1.04 },
+      { "name": "mymod:entity/ant/hurt3", "volume": 1.0, "pitch": 0.96 },
+      { "name": "mymod:entity/ant/hurt4", "volume": 1.0, "pitch": 1.0 },
+      { "name": "mymod:entity/ant/hurt5", "volume": 1.0, "pitch": 1.05 }
+    ]
+  },
+  "entity.ant.death": {
+    "subtitle": "subtitles.mymod.entity.ant.death",
+    "sounds": [
+      { "name": "mymod:entity/ant/death1", "volume": 1.0, "pitch": 0.86 },
+      { "name": "mymod:entity/ant/death2", "volume": 1.0, "pitch": 0.82 }
+    ]
+  }
+}
