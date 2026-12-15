@@ -2,5 +2,13 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "mymod:item/test_tube"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "mymod:filled": 1.0
+      },
+      "model": "mymod:item/test_tube_filled"
+    }
+  ]
 }

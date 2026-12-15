@@ -16,11 +16,10 @@ import vilum.firstmod.block.entity.FormicariumBlockEntity;
 import vilum.firstmod.colony.AntSpecies;
 
 /**
- * Rich live miniature Formicarium interior renderer:
- * - Layered gypsum/sand ant nest cutaway + mossy/pebbled top foraging arena with miniature rock & food bowl
- * - Sculpted multi-depth chambers (Queen vault, Nursery with eggs/larvae/pupae, Food/Fungus garden, Trash corner)
- * - Side hydration water reservoir with cotton wick
- * - Multi-segmented animated miniature Queens, Soldiers, and Workers crawling along tunnels & arena!
+ * Live horizontal tabletop Acrylic Formicarium interior renderer:
+ * - Renders inside the flat carved gypsum chambers (front z: 0.10..0.56, y: 0.11..0.15) visible under the clear acrylic cover!
+ * - Renders inside the raised clear back Arena (back z: 0.62..0.90, y: 0.14..0.24) with miniature plant decor, food dish & foraging ants!
+ * - Matches vanilla JAPPA Minecraft color palettes (quartz white, lush grass green, soft water blue, distinct ant species).
  */
 public class FormicariumBlockEntityRenderer implements BlockEntityRenderer<FormicariumBlockEntity> {
 	private static final ResourceLocation WHITE_TEX = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
@@ -48,131 +47,100 @@ public class FormicariumBlockEntityRenderer implements BlockEntityRenderer<Formi
 		VertexConsumer vc = bufferSource.getBuffer(RenderType.entitySolid(WHITE_TEX));
 		Matrix4f mat = poseStack.last().pose();
 
-		// 1. Layered Substrate Cross-Section inside the glass frame
-		// Deep rich soil backing layer
-		drawBox(vc, mat, 0.14f, 0.10f, 0.24f, 0.78f, 0.56f, 0.84f, 0xFF7B5436, packedLight, packedOverlay);
-		// Warm sandy gypsum front nest wall (lighter strata bands for realistic look)
-		drawBox(vc, mat, 0.14f, 0.10f, 0.20f, 0.78f, 0.28f, 0.25f, 0xFF9C724D, packedLight, packedOverlay);
-		drawBox(vc, mat, 0.14f, 0.28f, 0.20f, 0.78f, 0.44f, 0.25f, 0xFFB0845B, packedLight, packedOverlay);
-		drawBox(vc, mat, 0.14f, 0.44f, 0.20f, 0.78f, 0.57f, 0.25f, 0xFF8D6342, packedLight, packedOverlay);
+		// 1. Back Arena decorative miniature vanilla greenery & feeding dish (just like Reference Photos 1 & 3!)
+		// Left mini bush sprig inside clear arena
+		drawBox(vc, mat, 0.15f, 0.145f, 0.72f, 0.25f, 0.24f, 0.84f, 0xFF3F7D24, packedLight, packedOverlay);
+		drawBox(vc, mat, 0.17f, 0.24f, 0.74f, 0.23f, 0.29f, 0.81f, 0xFF5CA634, packedLight, packedOverlay);
+		// Right mini bush sprig inside clear arena
+		drawBox(vc, mat, 0.75f, 0.145f, 0.74f, 0.84f, 0.23f, 0.85f, 0xFF3F7D24, packedLight, packedOverlay);
+		drawBox(vc, mat, 0.77f, 0.23f, 0.76f, 0.82f, 0.27f, 0.82f, 0xFF5CA634, packedLight, packedOverlay);
+		// Small quartz-white feeding tray in center-back of arena
+		drawBox(vc, mat, 0.43f, 0.145f, 0.73f, 0.57f, 0.165f, 0.85f, 0xFFE6E2D8, packedLight, packedOverlay);
 
-		// Top Foraging Arena floor (natural sand + tiny mossy corner + pebble + mini feeding dish)
-		drawBox(vc, mat, 0.13f, 0.56f, 0.15f, 0.79f, 0.60f, 0.85f, 0xFFC8A977, packedLight, packedOverlay);
-		// Mini green moss patch on back-left of arena
-		drawBox(vc, mat, 0.16f, 0.60f, 0.54f, 0.36f, 0.63f, 0.78f, 0xFF5D8A3E, packedLight, packedOverlay);
-		drawBox(vc, mat, 0.20f, 0.63f, 0.58f, 0.31f, 0.65f, 0.72f, 0xFF6FA34B, packedLight, packedOverlay);
-		// Mini stone pebble on arena
-		drawBox(vc, mat, 0.55f, 0.60f, 0.55f, 0.70f, 0.68f, 0.70f, 0xFF8C8F91, packedLight, packedOverlay);
-		drawBox(vc, mat, 0.58f, 0.68f, 0.58f, 0.67f, 0.71f, 0.67f, 0xFFA2A6A8, packedLight, packedOverlay);
-		// Mini white acrylic feeding dish on front-left of arena
-		drawBox(vc, mat, 0.19f, 0.60f, 0.24f, 0.33f, 0.625f, 0.38f, 0xFFE8E4DC, packedLight, packedOverlay);
-
-		// Side Hydration Chamber (clear blue water column + white cotton plug on right side!)
-		drawBox(vc, mat, 0.79f, 0.10f, 0.22f, 0.87f, 0.46f, 0.78f, 0xFF3E95D6, packedLight, packedOverlay);
-		drawBox(vc, mat, 0.79f, 0.46f, 0.22f, 0.87f, 0.56f, 0.78f, 0xFFEFECE6, packedLight, packedOverlay);
-
-		// 2. Recessed Dark Miniature Chambers & Curved Tunnels visible on the front viewing window!
-		// Queen's Royal Chamber (bottom center, wider vaulted niche)
-		drawBox(vc, mat, 0.32f, 0.13f, 0.18f, 0.58f, 0.25f, 0.22f, 0xFF362216, packedLight, packedOverlay);
-		drawBox(vc, mat, 0.35f, 0.25f, 0.185f, 0.55f, 0.27f, 0.22f, 0xFF3E281A, packedLight, packedOverlay);
-		// Nursery Chamber (mid-right)
-		drawBox(vc, mat, 0.53f, 0.34f, 0.18f, 0.74f, 0.47f, 0.22f, 0xFF3D2719, packedLight, packedOverlay);
-		// Food / Fungus Chamber (mid-left)
-		drawBox(vc, mat, 0.17f, 0.34f, 0.18f, 0.38f, 0.47f, 0.22f, 0xFF3D2719, packedLight, packedOverlay);
-		// Trash Corner (bottom right)
-		drawBox(vc, mat, 0.62f, 0.13f, 0.18f, 0.75f, 0.22f, 0.22f, 0xFF2B1C13, packedLight, packedOverlay);
-		// Organic winding tunnels connecting arena -> food/nursery -> queen -> trash
-		drawBox(vc, mat, 0.43f, 0.25f, 0.185f, 0.48f, 0.605f, 0.22f, 0xFF452E1E, packedLight, packedOverlay);
-		drawBox(vc, mat, 0.37f, 0.38f, 0.185f, 0.54f, 0.43f, 0.22f, 0xFF452E1E, packedLight, packedOverlay);
-		drawBox(vc, mat, 0.57f, 0.16f, 0.185f, 0.63f, 0.20f, 0.22f, 0xFF3B2618, packedLight, packedOverlay);
+		// Small hydration moisture glow inside the circular hydration well (front-left corner, Photo 2)
+		drawBox(vc, mat, 0.13f, 0.125f, 0.13f, 0.24f, 0.142f, 0.24f, 0xFF88D0EC, packedLight, packedOverlay);
 
 		if (be.hasColony()) {
 			AntSpecies species = be.getSpecies();
 			int antColor = 0xFF000000 | species.primaryColor();
-			int darkColor = darken(antColor, 0.72f);
-			int domesticStripe = 0xFF56E0D6; // glossy cyan domestic formicarium stripe!
+			int darkColor = darken(antColor, 0.70f);
+			int domesticStripe = 0xFF56E0D6;
 			float time = (be.getLevel() != null ? (be.getLevel().getGameTime() + partialTick) : 0f) * 0.055f;
 
-			// 3. Nursery Brood: pearly eggs, creamy larvae, tan pupae
-			int broodCount = Math.min(7, be.getEggs() + be.getLarvae() + be.getPupae());
+			// 2. Brood nestled in the right horizontal gypsum chamber (x: 0.62..0.82, z: 0.18..0.34)
+			int broodCount = Math.min(6, be.getEggs() + be.getLarvae() + be.getPupae());
 			for (int i = 0; i < broodCount; i++) {
-				float bx = 0.55f + (i % 4) * 0.045f;
-				float by = 0.35f + (i / 4) * 0.032f;
-				int broodColor = (i < be.getEggs()) ? 0xFFF7F4E8 : (i < be.getEggs() + be.getLarvae() ? 0xFFEDE0AD : 0xFFCBA974);
-				drawBox(vc, mat, bx, by, 0.168f, bx + 0.030f, by + 0.022f, 0.195f, broodColor, packedLight, packedOverlay);
+				float bx = 0.63f + (i % 3) * 0.052f;
+				float bz = 0.20f + (i / 3) * 0.055f;
+				int broodColor = (i < be.getEggs()) ? 0xFFFBF8EE : (i < be.getEggs() + be.getLarvae() ? 0xFFF0E1AE : 0xFFD2AE76);
+				drawBox(vc, mat, bx, 0.138f, bz, bx + 0.032f, 0.156f, bz + 0.024f, broodColor, packedLight, packedOverlay);
 			}
 
-			// 4. Food / Fungus Garden in left chamber + snack in arena dish
+			// 3. Stored Food / Leafcutter Fungus Garden in left-middle chamber (x: 0.18..0.36, z: 0.34..0.50) + arena food dish!
 			if (species == AntSpecies.LEAFCUTTER && be.getFungusLevel() > 0) {
-				drawBox(vc, mat, 0.19f, 0.35f, 0.165f, 0.35f, 0.43f, 0.20f, 0xFFEAE3CD, packedLight, packedOverlay);
-				drawBox(vc, mat, 0.21f, 0.43f, 0.17f, 0.33f, 0.455f, 0.195f, 0xFF6EB544, packedLight, packedOverlay);
-				// Fresh leaf piece in arena bowl
-				drawBox(vc, mat, 0.22f, 0.625f, 0.27f, 0.30f, 0.642f, 0.35f, 0xFF4FA336, packedLight, packedOverlay);
+				drawBox(vc, mat, 0.18f, 0.138f, 0.36f, 0.34f, 0.165f, 0.49f, 0xFFEBE4CF, packedLight, packedOverlay);
+				drawBox(vc, mat, 0.21f, 0.165f, 0.39f, 0.31f, 0.175f, 0.46f, 0xFF69B340, packedLight, packedOverlay);
+				drawBox(vc, mat, 0.46f, 0.165f, 0.76f, 0.54f, 0.182f, 0.82f, 0xFF53A334, packedLight, packedOverlay);
 			} else if (be.getFoodStored() > 0) {
-				int foodColor = species == AntSpecies.HARVESTER ? 0xFFD9AE48 : 0xFFD4524C;
-				drawBox(vc, mat, 0.19f, 0.35f, 0.168f, 0.35f, 0.40f, 0.20f, foodColor, packedLight, packedOverlay);
-				drawBox(vc, mat, 0.22f, 0.625f, 0.27f, 0.30f, 0.642f, 0.35f, foodColor, packedLight, packedOverlay);
+				int foodColor = species == AntSpecies.HARVESTER ? 0xFFDAB14A : 0xFFD4524C;
+				drawBox(vc, mat, 0.20f, 0.138f, 0.37f, 0.34f, 0.158f, 0.48f, foodColor, packedLight, packedOverlay);
+				drawBox(vc, mat, 0.46f, 0.165f, 0.76f, 0.54f, 0.180f, 0.82f, foodColor, packedLight, packedOverlay);
 			}
 
-			// 5. Trash specks in bottom right corner
-			drawBox(vc, mat, 0.64f, 0.14f, 0.17f, 0.72f, 0.17f, 0.195f, 0xFF5A4332, packedLight, packedOverlay);
-
-			// 6. Multi-segmented Miniature Queen(s) in royal chamber!
+			// 4. Queen(s) resting horizontally in the central gypsum chamber (x: 0.40..0.58, z: 0.24..0.44)
 			for (int q = 0; q < Math.min(3, be.getQueenCount()); q++) {
-				float qx = 0.36f + q * 0.065f + Mth.sin(time * 0.45f + q) * 0.015f;
-				drawMiniAnt(vc, mat, qx, 0.145f, 0.162f, 1.55f, true, antColor, darkColor, domesticStripe, packedLight, packedOverlay);
+				float qx = 0.41f + q * 0.055f + Mth.sin(time * 0.4f + q) * 0.015f;
+				float qz = 0.31f + Mth.cos(time * 0.35f + q) * 0.02f;
+				drawFlatAnt(vc, mat, qx, 0.140f, qz, 1.45f, true, antColor, darkColor, domesticStripe, packedLight, packedOverlay);
 			}
 
-			// 7. Animated Multi-segmented Workers & Soldiers crawling through chambers and top arena!
-			int visibleAnts = Math.min(12, Math.max(1, (be.getWorkerCount() + be.getSoldierCount()) / 2));
+			// 5. Animated Workers & Soldiers crawling horizontally through the flat chambers AND foraging in the back Arena!
+			int visibleAnts = Math.min(12, Math.max(2, (be.getWorkerCount() + be.getSoldierCount()) / 2));
 			for (int i = 0; i < visibleAnts; i++) {
-				float phase = time * (0.75f + (i % 3) * 0.22f) + i * 1.9f;
+				float phase = time * (0.72f + (i % 3) * 0.22f) + i * 1.8f;
 				boolean soldier = i < be.getSoldierCount();
-				float scale = soldier ? 1.15f : 0.85f;
-				float ax, ay, az;
-				boolean horizontal = true;
+				float scale = soldier ? 1.1f : 0.82f;
+				boolean alongX = (i % 2 == 0);
 
+				float ax, ay, az;
 				if (i % 3 == 0) {
-					// Foraging on the top sandy arena!
-					ax = 0.20f + (0.5f + 0.5f * Mth.sin(phase)) * 0.50f;
-					ay = 0.605f;
-					az = 0.24f + (0.5f + 0.5f * Mth.cos(phase * 0.65f)) * 0.45f;
+					// Walking around the clear raised back Arena!
+					ax = 0.24f + (0.5f + 0.5f * Mth.sin(phase)) * 0.50f;
+					ay = 0.148f;
+					az = 0.65f + (0.5f + 0.5f * Mth.cos(phase * 0.75f)) * 0.22f;
 				} else if (i % 3 == 1) {
-					// Walking along horizontal gallery between food & nursery
-					ax = 0.21f + (0.5f + 0.5f * Mth.sin(phase)) * 0.48f;
-					ay = 0.388f;
-					az = 0.165f;
+					// Walking through the upper horizontal chamber corridor
+					ax = 0.22f + (0.5f + 0.5f * Mth.sin(phase)) * 0.54f;
+					ay = 0.140f;
+					az = 0.44f + Mth.cos(phase * 1.2f) * 0.05f;
 				} else {
-					// Climbing vertical central shaft
-					ax = 0.44f;
-					ay = 0.20f + (0.5f + 0.5f * Mth.sin(phase)) * 0.37f;
-					az = 0.165f;
-					horizontal = false;
+					// Tending brood / lower chambers
+					ax = 0.34f + (0.5f + 0.5f * Mth.cos(phase)) * 0.42f;
+					ay = 0.140f;
+					az = 0.22f + Mth.sin(phase * 0.9f) * 0.06f;
 				}
-				drawMiniAnt(vc, mat, ax, ay, az, scale, horizontal, antColor, darkColor, domesticStripe, packedLight, packedOverlay);
+				drawFlatAnt(vc, mat, ax, ay, az, scale, alongX, antColor, darkColor, domesticStripe, packedLight, packedOverlay);
 			}
 		}
 
 		poseStack.popPose();
 	}
 
-	private static void drawMiniAnt(VertexConsumer vc, Matrix4f mat,
-									float x, float y, float z, float scale, boolean horizontal,
+	private static void drawFlatAnt(VertexConsumer vc, Matrix4f mat,
+									float x, float y, float z, float scale, boolean alongX,
 									int bodyColor, int headColor, int stripeColor, int light, int overlay) {
-		float s = 0.016f * scale;
-		if (horizontal) {
-			// Head
-			drawBox(vc, mat, x, y, z, x + s, y + s, z + s, headColor, light, overlay);
-			// Thorax
-			drawBox(vc, mat, x + s, y, z + s * 0.1f, x + s * 2.1f, y + s * 0.9f, z + s * 0.9f, bodyColor, light, overlay);
-			// Gaster (abdomen) + domestic stripe
-			drawBox(vc, mat, x + s * 2.1f, y, z - s * 0.1f, x + s * 3.5f, y + s * 1.15f, z + s * 1.1f, bodyColor, light, overlay);
-			drawBox(vc, mat, x + s * 2.5f, y + s * 0.2f, z - s * 0.15f, x + s * 3.0f, y + s * 1.18f, z + s * 1.15f, stripeColor, light, overlay);
+		float s = 0.014f * scale;
+		float h = s * 0.85f;
+		if (alongX) {
+			drawBox(vc, mat, x, y, z, x + s, y + h, z + s, headColor, light, overlay);
+			drawBox(vc, mat, x + s, y, z + s * 0.1f, x + s * 2.0f, y + h * 0.9f, z + s * 0.9f, bodyColor, light, overlay);
+			drawBox(vc, mat, x + s * 2.0f, y, z - s * 0.1f, x + s * 3.4f, y + h * 1.1f, z + s * 1.1f, bodyColor, light, overlay);
+			drawBox(vc, mat, x + s * 2.5f, y + h * 0.3f, z - s * 0.12f, x + s * 2.95f, y + h * 1.15f, z + s * 1.12f, stripeColor, light, overlay);
 		} else {
-			// Climbing vertically
-			drawBox(vc, mat, x, y + s * 2.1f, z, x + s, y + s * 3.1f, z + s, headColor, light, overlay);
-			drawBox(vc, mat, x, y + s * 1.0f, z, x + s, y + s * 2.1f, z + s, bodyColor, light, overlay);
-			drawBox(vc, mat, x - s * 0.1f, y, z, x + s * 1.1f, y + s * 1.1f, z + s, stripeColor, light, overlay);
+			drawBox(vc, mat, x, y, z, x + s, y + h, z + s, headColor, light, overlay);
+			drawBox(vc, mat, x + s * 0.1f, y, z + s, x + s * 0.9f, y + h * 0.9f, z + s * 2.0f, bodyColor, light, overlay);
+			drawBox(vc, mat, x - s * 0.1f, y, z + s * 2.0f, x + s * 1.1f, y + h * 1.1f, z + s * 3.4f, bodyColor, light, overlay);
+			drawBox(vc, mat, x - s * 0.12f, y + h * 0.3f, z + s * 2.5f, x + s * 1.12f, y + h * 1.15f, z + s * 2.95f, stripeColor, light, overlay);
 		}
 	}
 

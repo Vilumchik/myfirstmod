@@ -29,6 +29,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 import vilum.firstmod.block.entity.FormicariumBlockEntity;
@@ -43,7 +44,14 @@ import vilum.firstmod.registry.ModItems;
 public class FormicariumBlock extends BaseEntityBlock {
 	public static final MapCodec<FormicariumBlock> CODEC = simpleCodec(FormicariumBlock::new);
 	public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-	private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 14.0, 15.0);
+
+	// Sleek non-full-block tabletop acrylic Formicarium silhouette:
+	// Flat horizontal nest plate (y: 0..2.7px) + raised transparent arena box at back (y: 2.2..8.6px)
+	private static final VoxelShape BASE_SLAB = Block.box(1.0, 0.0, 1.0, 15.0, 2.7, 15.0);
+	private static final VoxelShape SHAPE_NORTH = Shapes.or(BASE_SLAB, Block.box(1.2, 2.2, 9.5, 14.8, 8.6, 15.0));
+	private static final VoxelShape SHAPE_SOUTH = Shapes.or(BASE_SLAB, Block.box(1.2, 2.2, 1.0, 14.8, 8.6, 6.5));
+	private static final VoxelShape SHAPE_EAST  = Shapes.or(BASE_SLAB, Block.box(1.0, 2.2, 1.2, 6.5, 8.6, 14.8));
+	private static final VoxelShape SHAPE_WEST  = Shapes.or(BASE_SLAB, Block.box(9.5, 2.2, 1.2, 15.0, 8.6, 14.8));
 
 	public FormicariumBlock(Properties properties) {
 		super(properties);
@@ -73,7 +81,12 @@ public class FormicariumBlock extends BaseEntityBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return SHAPE;
+		return switch (state.getValue(FACING)) {
+			case SOUTH -> SHAPE_SOUTH;
+			case EAST -> SHAPE_EAST;
+			case WEST -> SHAPE_WEST;
+			default -> SHAPE_NORTH;
+		};
 	}
 
 	@Nullable

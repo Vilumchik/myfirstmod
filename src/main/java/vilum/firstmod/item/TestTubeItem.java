@@ -66,7 +66,7 @@ public class TestTubeItem extends Item {
 
 	@Override
 	public boolean isFoil(ItemStack stack) {
-		return hasQueen(stack);
+		return false; // Dedicated vanilla pixel-art filled texture clearly shows the queen inside!
 	}
 
 	@Override
