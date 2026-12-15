@@ -13,6 +13,8 @@ import net.minecraft.world.level.material.MapColor;
 import vilum.firstmod.Mymod;
 import vilum.firstmod.block.AntBroodBlock;
 import vilum.firstmod.block.AntChamberFeatureBlock;
+import vilum.firstmod.block.AntDomeLayerBlock;
+import vilum.firstmod.block.AntEntranceBlock;
 import vilum.firstmod.block.AntMoundBlock;
 import vilum.firstmod.block.FormicariumBlock;
 import vilum.firstmod.colony.AntSpecies;
@@ -31,6 +33,22 @@ public class ModBlocks {
 	public static final Block LEAFCUTTER_MOUND = register("leafcutter_mound",
 			new AntMoundBlock(AntSpecies.LEAFCUTTER, BlockBehaviour.Properties.of()
 					.mapColor(MapColor.PODZOL).strength(0.9f).sound(SoundType.ROOTED_DIRT).noOcclusion()));
+
+	public static final Block HARVESTER_DOME = register("harvester_dome",
+			new AntDomeLayerBlock(BlockBehaviour.Properties.of()
+					.mapColor(MapColor.DIRT).strength(0.6f).sound(SoundType.GRAVEL).noOcclusion()));
+
+	public static final Block PHARAOH_DOME = register("pharaoh_dome",
+			new AntDomeLayerBlock(BlockBehaviour.Properties.of()
+					.mapColor(MapColor.SAND).strength(0.55f).sound(SoundType.SAND).noOcclusion()));
+
+	public static final Block LEAFCUTTER_DOME = register("leafcutter_dome",
+			new AntDomeLayerBlock(BlockBehaviour.Properties.of()
+					.mapColor(MapColor.PODZOL).strength(0.65f).sound(SoundType.ROOTED_DIRT).noOcclusion()));
+
+	public static final Block ANT_ENTRANCE = register("ant_entrance",
+			new AntEntranceBlock(BlockBehaviour.Properties.of()
+					.mapColor(MapColor.DIRT).strength(0.5f).sound(SoundType.GRAVEL).noOcclusion()));
 
 	public static final Block ANT_SOIL = register("ant_soil",
 			new Block(BlockBehaviour.Properties.of()

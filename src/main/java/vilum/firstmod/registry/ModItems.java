@@ -61,6 +61,10 @@ public class ModItems {
 						output.accept(ModBlocks.HARVESTER_MOUND);
 						output.accept(ModBlocks.PHARAOH_MOUND);
 						output.accept(ModBlocks.LEAFCUTTER_MOUND);
+						output.accept(ModBlocks.HARVESTER_DOME);
+						output.accept(ModBlocks.PHARAOH_DOME);
+						output.accept(ModBlocks.LEAFCUTTER_DOME);
+						output.accept(ModBlocks.ANT_ENTRANCE);
 						output.accept(ModBlocks.ANT_SOIL);
 						output.accept(ModBlocks.ANT_BROOD);
 						output.accept(ModBlocks.ANT_FOOD_STORAGE);

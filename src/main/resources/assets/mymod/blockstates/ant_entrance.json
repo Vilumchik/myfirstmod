@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=true": {
+      "model": "mymod:block/ant_entrance_open"
+    },
+    "open=false": {
+      "model": "mymod:block/ant_entrance_closed"
+    }
+  }
+}
