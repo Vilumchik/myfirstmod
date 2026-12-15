@@ -1,68 +1,104 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "tex": "mymod:block/ant_trash",
+    "trash": "mymod:block/ant_trash",
+    "soil": "mymod:block/ant_soil",
     "particle": "mymod:block/ant_trash"
   },
   "elements": [
     {
       "from": [
-        1,
-        0,
-        1
+        1.0,
+        0.0,
+        1.0
       ],
       "to": [
-        15,
-        2,
-        15
+        15.0,
+        1.5,
+        15.0
       ],
       "faces": {
-        "north": {
-          "texture": "#tex"
-        },
-        "south": {
-          "texture": "#tex"
-        },
-        "east": {
-          "texture": "#tex"
-        },
-        "west": {
-          "texture": "#tex"
+        "down": {
+          "texture": "#soil"
         },
         "up": {
-          "texture": "#tex"
+          "texture": "#trash"
         },
-        "down": {
-          "texture": "#tex"
+        "north": {
+          "texture": "#soil"
+        },
+        "south": {
+          "texture": "#soil"
+        },
+        "east": {
+          "texture": "#soil"
+        },
+        "west": {
+          "texture": "#soil"
         }
       }
     },
     {
       "from": [
-        3,
-        2,
-        3
+        2.5,
+        1.5,
+        2.0
       ],
       "to": [
-        13,
-        5,
-        13
+        12.5,
+        3.2,
+        12.0
       ],
       "faces": {
         "north": {
-          "texture": "#tex"
+          "texture": "#trash"
         },
         "south": {
-          "texture": "#tex"
+          "texture": "#trash"
         },
         "east": {
-          "texture": "#tex"
+          "texture": "#trash"
         },
         "west": {
-          "texture": "#tex"
+          "texture": "#trash"
         },
         "up": {
-          "texture": "#tex"
+          "texture": "#trash"
+        },
+        "down": {
+          "texture": "#trash"
+        }
+      }
+    },
+    {
+      "from": [
+        5.0,
+        3.2,
+        4.5
+      ],
+      "to": [
+        10.5,
+        4.1,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trash"
+        },
+        "south": {
+          "texture": "#trash"
+        },
+        "east": {
+          "texture": "#trash"
+        },
+        "west": {
+          "texture": "#trash"
+        },
+        "up": {
+          "texture": "#trash"
+        },
+        "down": {
+          "texture": "#trash"
         }
       }
     }

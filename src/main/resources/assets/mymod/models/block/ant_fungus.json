@@ -1,68 +1,168 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "tex": "mymod:block/ant_fungus",
+    "fungus": "mymod:block/ant_fungus",
+    "soil": "mymod:block/ant_soil",
     "particle": "mymod:block/ant_fungus"
   },
   "elements": [
     {
       "from": [
-        1,
-        0,
-        1
+        1.0,
+        0.0,
+        1.0
       ],
       "to": [
-        15,
-        5,
-        15
+        15.0,
+        1.5,
+        15.0
       ],
       "faces": {
-        "north": {
-          "texture": "#tex"
-        },
-        "south": {
-          "texture": "#tex"
-        },
-        "east": {
-          "texture": "#tex"
-        },
-        "west": {
-          "texture": "#tex"
+        "down": {
+          "texture": "#soil"
         },
         "up": {
-          "texture": "#tex"
+          "texture": "#soil"
         },
-        "down": {
-          "texture": "#tex"
+        "north": {
+          "texture": "#soil"
+        },
+        "south": {
+          "texture": "#soil"
+        },
+        "east": {
+          "texture": "#soil"
+        },
+        "west": {
+          "texture": "#soil"
         }
       }
     },
     {
       "from": [
-        3,
-        5,
-        3
+        2.0,
+        1.5,
+        2.0
       ],
       "to": [
-        13,
-        10,
-        13
+        14.0,
+        4.8,
+        14.0
       ],
       "faces": {
         "north": {
-          "texture": "#tex"
+          "texture": "#fungus"
         },
         "south": {
-          "texture": "#tex"
+          "texture": "#fungus"
         },
         "east": {
-          "texture": "#tex"
+          "texture": "#fungus"
         },
         "west": {
-          "texture": "#tex"
+          "texture": "#fungus"
         },
         "up": {
-          "texture": "#tex"
+          "texture": "#fungus"
+        },
+        "down": {
+          "texture": "#fungus"
+        }
+      }
+    },
+    {
+      "from": [
+        3.5,
+        4.8,
+        3.0
+      ],
+      "to": [
+        12.0,
+        7.2,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fungus"
+        },
+        "south": {
+          "texture": "#fungus"
+        },
+        "east": {
+          "texture": "#fungus"
+        },
+        "west": {
+          "texture": "#fungus"
+        },
+        "up": {
+          "texture": "#fungus"
+        },
+        "down": {
+          "texture": "#fungus"
+        }
+      }
+    },
+    {
+      "from": [
+        5.0,
+        7.2,
+        4.5
+      ],
+      "to": [
+        10.0,
+        8.2,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fungus"
+        },
+        "south": {
+          "texture": "#fungus"
+        },
+        "east": {
+          "texture": "#fungus"
+        },
+        "west": {
+          "texture": "#fungus"
+        },
+        "up": {
+          "texture": "#fungus"
+        },
+        "down": {
+          "texture": "#fungus"
+        }
+      }
+    },
+    {
+      "from": [
+        8.5,
+        4.8,
+        7.5
+      ],
+      "to": [
+        13.5,
+        6.4,
+        13.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fungus"
+        },
+        "south": {
+          "texture": "#fungus"
+        },
+        "east": {
+          "texture": "#fungus"
+        },
+        "west": {
+          "texture": "#fungus"
+        },
+        "up": {
+          "texture": "#fungus"
+        },
+        "down": {
+          "texture": "#fungus"
         }
       }
     }

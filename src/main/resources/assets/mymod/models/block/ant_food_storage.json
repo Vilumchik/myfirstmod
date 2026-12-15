@@ -1,68 +1,104 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "tex": "mymod:block/ant_food_storage",
+    "grain": "mymod:block/ant_food_storage",
+    "soil": "mymod:block/ant_soil",
     "particle": "mymod:block/ant_food_storage"
   },
   "elements": [
     {
       "from": [
-        1,
-        0,
-        1
+        1.0,
+        0.0,
+        1.0
       ],
       "to": [
-        15,
-        3,
-        15
+        15.0,
+        1.4,
+        15.0
       ],
       "faces": {
-        "north": {
-          "texture": "#tex"
-        },
-        "south": {
-          "texture": "#tex"
-        },
-        "east": {
-          "texture": "#tex"
-        },
-        "west": {
-          "texture": "#tex"
+        "down": {
+          "texture": "#soil"
         },
         "up": {
-          "texture": "#tex"
+          "texture": "#grain"
         },
-        "down": {
-          "texture": "#tex"
+        "north": {
+          "texture": "#soil"
+        },
+        "south": {
+          "texture": "#soil"
+        },
+        "east": {
+          "texture": "#soil"
+        },
+        "west": {
+          "texture": "#soil"
         }
       }
     },
     {
       "from": [
-        3,
-        3,
-        3
+        2.5,
+        1.4,
+        2.5
       ],
       "to": [
-        13,
-        6,
-        13
+        13.5,
+        3.2,
+        13.5
       ],
       "faces": {
         "north": {
-          "texture": "#tex"
+          "texture": "#grain"
         },
         "south": {
-          "texture": "#tex"
+          "texture": "#grain"
         },
         "east": {
-          "texture": "#tex"
+          "texture": "#grain"
         },
         "west": {
-          "texture": "#tex"
+          "texture": "#grain"
         },
         "up": {
-          "texture": "#tex"
+          "texture": "#grain"
+        },
+        "down": {
+          "texture": "#grain"
+        }
+      }
+    },
+    {
+      "from": [
+        4.5,
+        3.2,
+        4.5
+      ],
+      "to": [
+        11.5,
+        4.5,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#grain"
+        },
+        "south": {
+          "texture": "#grain"
+        },
+        "east": {
+          "texture": "#grain"
+        },
+        "west": {
+          "texture": "#grain"
+        },
+        "up": {
+          "texture": "#grain"
+        },
+        "down": {
+          "texture": "#grain"
         }
       }
     }

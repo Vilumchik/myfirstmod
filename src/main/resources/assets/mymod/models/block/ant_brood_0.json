@@ -1,39 +1,72 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "tex": "mymod:block/ant_brood_0",
+    "brood": "mymod:block/ant_brood_0",
+    "soil": "mymod:block/ant_soil",
     "particle": "mymod:block/ant_brood_0"
   },
   "elements": [
     {
       "from": [
-        2,
-        0,
-        2
+        1.5,
+        0.0,
+        1.5
       ],
       "to": [
-        14,
-        3,
-        14
+        14.5,
+        1.2,
+        14.5
       ],
       "faces": {
-        "north": {
-          "texture": "#tex"
-        },
-        "south": {
-          "texture": "#tex"
-        },
-        "east": {
-          "texture": "#tex"
-        },
-        "west": {
-          "texture": "#tex"
+        "down": {
+          "texture": "#soil"
         },
         "up": {
-          "texture": "#tex"
+          "texture": "#soil"
         },
+        "north": {
+          "texture": "#soil"
+        },
+        "south": {
+          "texture": "#soil"
+        },
+        "east": {
+          "texture": "#soil"
+        },
+        "west": {
+          "texture": "#soil"
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        1.2,
+        2.5
+      ],
+      "to": [
+        13.5,
+        2.4,
+        13.5
+      ],
+      "faces": {
         "down": {
-          "texture": "#tex"
+          "texture": "#soil"
+        },
+        "up": {
+          "texture": "#brood"
+        },
+        "north": {
+          "texture": "#soil"
+        },
+        "south": {
+          "texture": "#soil"
+        },
+        "east": {
+          "texture": "#soil"
+        },
+        "west": {
+          "texture": "#soil"
         }
       }
     }
