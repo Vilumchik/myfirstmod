@@ -349,6 +349,28 @@ public final class AntClimbHelper {
 		boolean goingUp = nextNodePos != null && nextNodePos.getY() > nodePos.getY();
 		boolean nextHasFloor = hasSurface(nextMask, Direction.DOWN);
 
+		// CRITICAL OVERHANG FIX:
+		// If the ant is still on a DIFFERENT Y level than nodePos (e.g. ant is at Y=63 climbing UP into nodePos at Y=64),
+		// ONLY pick a horizontal wall that ACTUALLY EXISTS at BOTH the ant's current level AND nodePos!
+		// Otherwise an overhanging wall that exists only at Y=64 (with air underneath at Y=63) will pull the ant
+		// under the overhang where it has nothing to climb!
+		BlockPos antPos = ant.blockPosition();
+		boolean sameColumn = antPos.getX() == nodePos.getX() && antPos.getZ() == nodePos.getZ();
+		if (antPos.getY() != nodePos.getY()
+				&& Math.abs(antPos.getX() - nodePos.getX()) <= 1
+				&& Math.abs(antPos.getZ() - nodePos.getZ()) <= 1
+				&& (sameColumn || !hasSurface(mask, Direction.DOWN))) {
+			int antMask = getSurfaceMask(level, antPos, ant);
+			int bridgeWalls = mask & antMask & MASK_HORIZONTAL;
+			if (bridgeWalls != 0) {
+				Direction bridgeDir = pickWallFromMask(bridgeWalls, nextMask, currentFace);
+				if (bridgeDir != null) {
+					double yFrac = nodePos.getY() > antPos.getY() ? 0.72 : 0.25;
+					return wallWaypoint(nodePos, bridgeDir, halfW, antH, yFrac);
+				}
+			}
+		}
+
 		// 1. If this node has a floor and we aren't actively climbing vertically up a shaft with no floor next
 		if (hasSurface(mask, Direction.DOWN) && (!goingUp || nextHasFloor || currentFace == Direction.DOWN)) {
 			// Check if we need to climb straight up a wall right out of this floor node
@@ -402,6 +424,27 @@ public final class AntClimbHelper {
 		double wz = nodePos.getZ() + 0.5 + wallDir.getStepZ() * hug;
 		double wy = nodePos.getY() + Math.max(0.05, Math.min(1.0 - antH, yFrac - antH * 0.5));
 		return new SurfaceWaypoint(new Vec3(wx, wy, wz), wallDir);
+	}
+
+	@Nullable
+	private static Direction pickWallFromMask(int wallMask, int nextMask, Direction currentFace) {
+		if (currentFace.getAxis().isHorizontal() && hasSurface(wallMask, currentFace)) {
+			return currentFace;
+		}
+		int sharedNext = wallMask & nextMask;
+		if (sharedNext != 0) {
+			for (Direction d : Direction.Plane.HORIZONTAL) {
+				if (hasSurface(sharedNext, d)) {
+					return d;
+				}
+			}
+		}
+		for (Direction d : Direction.Plane.HORIZONTAL) {
+			if (hasSurface(wallMask, d)) {
+				return d;
+			}
+		}
+		return null;
 	}
 
 	@Nullable

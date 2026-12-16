@@ -111,7 +111,9 @@ public class AntClimberPathNavigation extends PathNavigation {
 		double dz = Math.abs(this.mob.getZ() - wp.pos().z);
 
 		boolean verticalStep = nextPos != null && nextPos.getY() != curPos.getY();
-		double reachXZ = this.maxDistanceToWaypoint;
+		boolean launchingVerticalWall = nextPos != null && nextPos.getY() > curPos.getY()
+				&& wp.preferredFace().getAxis().isHorizontal() && !this.ant.isClimbingSurface();
+		double reachXZ = launchingVerticalWall ? 0.22 : this.maxDistanceToWaypoint;
 		double reachY = verticalStep ? 0.36 : 0.55;
 
 		boolean reached = dx < reachXZ && dz < reachXZ && dy < reachY;

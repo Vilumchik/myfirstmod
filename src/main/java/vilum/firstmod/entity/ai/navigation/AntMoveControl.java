@@ -103,10 +103,10 @@ public class AntMoveControl extends MoveControl {
 		double tz = dz - nz * dot;
 
 		// When climbing a vertical wall to crest over its top lip onto a floor waypoint on the other side,
-		// ensure we keep climbing upward smoothly until our feet clear the top edge of the wall block!
+		// or when sliding sideways along a wall into an adjacent step-up ledge, keep climbing upward cleanly!
 		if (face.getAxis().isHorizontal() && this.preferredFace == Direction.DOWN) {
 			double intoWall = dx * face.getStepX() + dz * face.getStepZ();
-			if (intoWall > 0.05 && dy > -0.18) {
+			if ((intoWall > 0.05 || this.ant.horizontalCollision) && dy > -0.18) {
 				ty = Math.max(ty, 0.35);
 			}
 		}
