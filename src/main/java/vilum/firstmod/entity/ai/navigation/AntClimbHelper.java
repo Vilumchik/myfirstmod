@@ -119,8 +119,9 @@ public final class AntClimbHelper {
 			return false;
 		}
 		if (dirFromCell == Direction.DOWN) {
-			// Must actually reach near the top of the block below to act as floor for the cell above
-			return shape.max(Direction.Axis.Y) >= 0.75;
+			// Continuous coverage with isPassableCell (<= 0.55): any block taller than 0.55 (including 5-layer domes & fungus)
+			// acts as a valid floor for the cell directly above it, eliminating any dead zone!
+			return shape.max(Direction.Axis.Y) > 0.55;
 		}
 		if (dirFromCell == Direction.UP) {
 			// Must actually reach near the bottom of the block above to act as ceiling for the cell below

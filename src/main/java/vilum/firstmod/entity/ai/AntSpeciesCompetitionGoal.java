@@ -2,6 +2,7 @@ package vilum.firstmod.entity.ai;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
+import net.minecraft.world.level.pathfinder.Path;
 import vilum.firstmod.colony.AntCaste;
 import vilum.firstmod.colony.ColonyData;
 import vilum.firstmod.colony.ColonyLoyalty;
@@ -65,10 +66,10 @@ public class AntSpeciesCompetitionGoal extends TargetGoal {
 			if (candidates.isEmpty()) {
 				return false;
 			}
-			// Prioritize closer threats; during war prioritize rival soldiers
+			// Prioritize closer threats and skip rivals sealed behind solid walls with no reachable path!
 			candidates.sort(Comparator.comparingDouble(ant::distanceToSqr));
-			this.rival = candidates.get(0);
-			return true;
+			this.rival = pickFirstReachable(candidates);
+			return this.rival != null;
 		}
 
 		// Standalone unowned ant (e.g., from spawn egg): small personal rivalry radius against different species
@@ -85,8 +86,26 @@ public class AntSpeciesCompetitionGoal extends TargetGoal {
 			return false;
 		}
 		others.sort(Comparator.comparingDouble(ant::distanceToSqr));
-		this.rival = others.get(0);
-		return true;
+		this.rival = pickFirstReachable(others);
+		return this.rival != null;
+	}
+
+	private AntEntity pickFirstReachable(List<AntEntity> sortedCandidates) {
+		int checked = 0;
+		for (AntEntity candidate : sortedCandidates) {
+			if (checked >= 4) {
+				break;
+			}
+			checked++;
+			if (ant.hasLineOfSight(candidate)) {
+				return candidate;
+			}
+			Path path = ant.getNavigation().createPath(candidate, 1);
+			if (path != null && path.canReach()) {
+				return candidate;
+			}
+		}
+		return null;
 	}
 
 	@Override

@@ -3,13 +3,18 @@ package vilum.firstmod.entity.ai;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.pathfinder.Path;
+import vilum.firstmod.block.AntEntranceBlock;
+import vilum.firstmod.block.entity.AntMoundBlockEntity;
 import vilum.firstmod.colony.AntCaste;
 import vilum.firstmod.colony.ColonyData;
 import vilum.firstmod.colony.ColonyLoyalty;
 import vilum.firstmod.colony.ColonyManager;
 import vilum.firstmod.colony.ColonyWarManager;
 import vilum.firstmod.entity.AntEntity;
+import vilum.firstmod.registry.ModBlocks;
 
 import java.util.EnumSet;
 
@@ -128,9 +133,50 @@ public class AntColonyWarGoal extends Goal {
 			int wx = (int) Math.round(ant.getX() + (dx / horizDist) * step);
 			int wz = (int) Math.round(ant.getZ() + (dz / horizDist) * step);
 			int wy = serverLevel.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, wz);
-			ant.getNavigation().moveTo(wx + 0.5, wy, wz + 0.5, speed);
+			BlockPos waypoint = new BlockPos(wx, wy, wz);
+			Path p = ant.getNavigation().createPath(waypoint, 1);
+			if (p != null && p.canReach()) {
+				ant.getNavigation().moveTo(p, speed);
+			} else {
+				routeOutViaNearestOpenEntrance(serverLevel, own, enemy, speed);
+			}
 		} else {
-			ant.getNavigation().moveTo(enemyHome.getX() + 0.5, enemyHome.getY() + 0.2, enemyHome.getZ() + 0.5, speed);
+			Path direct = ant.getNavigation().createPath(enemyHome, 1);
+			if (direct != null && direct.canReach()) {
+				ant.getNavigation().moveTo(direct, speed);
+			} else {
+				routeOutViaNearestOpenEntrance(serverLevel, own, enemy, speed);
+			}
+		}
+	}
+
+	private void routeOutViaNearestOpenEntrance(ServerLevel level, ColonyData own, ColonyData enemy, double speed) {
+		BlockPos bestEnt = null;
+		Path bestPath = null;
+		double bestDist = Double.MAX_VALUE;
+		BlockPos[] mounds = {own.getHomePos(), enemy.getHomePos()};
+		for (BlockPos moundPos : mounds) {
+			if (moundPos == null || !(level.getBlockEntity(moundPos) instanceof AntMoundBlockEntity moundBe)) {
+				continue;
+			}
+			for (BlockPos ent : moundBe.getEntrancePositions()) {
+				BlockState st = level.getBlockState(ent);
+				if (!st.is(ModBlocks.ANT_ENTRANCE) || !st.getValue(AntEntranceBlock.OPEN)) {
+					continue;
+				}
+				double d = ant.blockPosition().distSqr(ent);
+				if (d > 2.25 && d < bestDist) {
+					Path p = ant.getNavigation().createPath(ent, 1);
+					if (p != null && p.canReach()) {
+						bestDist = d;
+						bestEnt = ent;
+						bestPath = p;
+					}
+				}
+			}
+		}
+		if (bestPath != null && bestEnt != null) {
+			ant.getNavigation().moveTo(bestPath, speed);
 		}
 	}
 }

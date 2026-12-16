@@ -149,9 +149,8 @@ public class AntClimberNodeEvaluator extends NodeEvaluator {
 			int hz = h.getStepZ();
 			boolean passH = isPassable(cx + hx, cy, cz + hz);
 
-			// 2a. Crest UP over the top lip of a wall onto the floor above!
-			// Current touches wall `h` -> `current.above()` is clear -> `current.above().relative(h)` has floor (`DOWN`)
-			if (AntClimbHelper.hasSurface(curMask, h) && passUp) {
+			// 2a. Crest UP over the top lip of a wall (OR step smoothly up a sloped dome/stair ledge) onto the floor above!
+			if ((AntClimbHelper.hasSurface(curMask, h) || AntClimbHelper.hasSurface(curMask, Direction.DOWN)) && passUp) {
 				int tx = cx + hx;
 				int ty = cy + 1;
 				int tz = cz + hz;
@@ -163,15 +162,14 @@ public class AntClimberNodeEvaluator extends NodeEvaluator {
 				}
 			}
 
-			// 2b. Wrap DOWN over the outer edge of a floor onto the vertical wall below!
-			// Current has floor (`DOWN`) -> `current.relative(h)` is clear -> `current.relative(h).below()` has wall `h.opposite()`
+			// 2b. Wrap DOWN over the outer edge of a floor onto the vertical wall OR lower sloped floor below!
 			if (AntClimbHelper.hasSurface(curMask, Direction.DOWN) && passH) {
 				int tx = cx + hx;
 				int ty = cy - 1;
 				int tz = cz + hz;
 				if (isPassable(tx, ty, tz)) {
 					int tMask = getSurfaceMask(tx, ty, tz);
-					if (AntClimbHelper.hasSurface(tMask, h.getOpposite())) {
+					if (AntClimbHelper.hasSurface(tMask, h.getOpposite()) || AntClimbHelper.hasSurface(tMask, Direction.DOWN)) {
 						count = tryAddNeighbor(output, count, tx, ty, tz, tMask);
 					}
 				}

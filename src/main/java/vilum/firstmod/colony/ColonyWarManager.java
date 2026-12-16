@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import vilum.firstmod.block.AntDomeLayerBlock;
 import vilum.firstmod.block.AntEntranceBlock;
@@ -120,9 +121,21 @@ public final class ColonyWarManager {
 				.comparingInt((AntEntity a) -> a.getCaste() == AntCaste.SOLDIER ? 0 : 1)
 				.thenComparingDouble(a -> a.distanceToSqr(closestIntruder)));
 
-		int dispatchCount = Math.min(3, idleDefenders.size());
-		for (int i = 0; i < dispatchCount; i++) {
-			idleDefenders.get(i).setTarget(closestIntruder);
+		int dispatched = 0;
+		for (AntEntity defender : idleDefenders) {
+			if (dispatched >= 3) {
+				break;
+			}
+			if (defender.hasLineOfSight(closestIntruder)) {
+				defender.setTarget(closestIntruder);
+				dispatched++;
+			} else {
+				Path p = defender.getNavigation().createPath(closestIntruder, 1);
+				if (p != null && p.canReach()) {
+					defender.setTarget(closestIntruder);
+					dispatched++;
+				}
+			}
 		}
 	}
 

@@ -103,6 +103,7 @@ public class AntEntity extends PathfinderMob {
 	private BlockPos attachedBlockPos;
 	private int climbLockoutTicks = 0;
 	private int idleCeilingTicks = 0;
+	private int unreachableTargetChecks = 0;
 	private Vec3 pendingClimbVelocity = Vec3.ZERO;
 
 	// Client-side smooth 3D orientation interpolation (144fps-smooth floor <-> wall <-> ceiling rotations)
@@ -273,6 +274,28 @@ public class AntEntity extends PathfinderMob {
 		// Enforce Formicarium absolute loyalty: never target any player
 		if (getLoyalty() == ColonyLoyalty.FORMICARIUM && getTarget() instanceof Player) {
 			setTarget(null);
+		}
+		// Universal unreachable-target watchdog: if a combat target is sealed behind solid walls with no path
+		// (e.g., an enemy ant trapped in a closed pocket), disengage after 2 checks (~3.5s) instead of staring at a wall!
+		LivingEntity currentTarget = getTarget();
+		if (currentTarget == null || !currentTarget.isAlive()) {
+			this.unreachableTargetChecks = 0;
+		} else if (this.tickCount % 35 == 0) {
+			if (this.distanceToSqr(currentTarget) <= 4.5 || this.hasLineOfSight(currentTarget)) {
+				this.unreachableTargetChecks = 0;
+			} else {
+				var checkPath = this.getNavigation().createPath(currentTarget, 1);
+				if (checkPath != null && checkPath.canReach()) {
+					this.unreachableTargetChecks = 0;
+				} else {
+					this.unreachableTargetChecks++;
+					if (this.unreachableTargetChecks >= 2) {
+						this.setTarget(null);
+						this.getNavigation().stop();
+						this.unreachableTargetChecks = 0;
+					}
+				}
+			}
 		}
 	}
 
