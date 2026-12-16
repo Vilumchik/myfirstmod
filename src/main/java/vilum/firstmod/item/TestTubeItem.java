@@ -77,7 +77,7 @@ public class TestTubeItem extends Item {
 		ItemStack realStack = player.getItemInHand(hand);
 		if (hasQueen(realStack)) {
 			if (!player.level().isClientSide) {
-				player.displayClientMessage(Component.translatable("message.mymod.tube_already_full"), true);
+				player.displayClientMessage(Component.translatable("message.insects.tube_already_full"), true);
 			}
 			return InteractionResult.FAIL;
 		}
@@ -98,16 +98,16 @@ public class TestTubeItem extends Item {
 				player.inventoryMenu.broadcastChanges();
 				ant.discard();
 				player.level().playSound(null, player.blockPosition(), SoundEvents.BOTTLE_FILL_DRAGONBREATH, SoundSource.PLAYERS, 0.7f, 1.4f);
-				player.displayClientMessage(Component.translatable("message.mymod.queen_caught",
+				player.displayClientMessage(Component.translatable("message.insects.queen_caught",
 						Component.translatable(ant.getSpecies().translationKey())), true);
 			}
 			return InteractionResult.sidedSuccess(player.level().isClientSide);
 		}
 		if (!player.level().isClientSide) {
 			if (ant.getCaste() == AntCaste.ALATE_PRINCESS && ant.hasWings()) {
-				player.displayClientMessage(Component.translatable("message.mymod.wait_for_wing_shed"), true);
+				player.displayClientMessage(Component.translatable("message.insects.wait_for_wing_shed"), true);
 			} else {
-				player.displayClientMessage(Component.translatable("message.mymod.only_fertilized_queen"), true);
+				player.displayClientMessage(Component.translatable("message.insects.only_fertilized_queen"), true);
 			}
 		}
 		return InteractionResult.FAIL;
@@ -144,7 +144,7 @@ public class TestTubeItem extends Item {
 				clearQueen(stack);
 			}
 			serverLevel.playSound(null, moundPos, SoundEvents.GRAVEL_PLACE, SoundSource.BLOCKS, 1.0f, 1.0f);
-			player.displayClientMessage(Component.translatable("message.mymod.player_anthill_founded",
+			player.displayClientMessage(Component.translatable("message.insects.player_anthill_founded",
 					Component.translatable(species.translationKey())), true);
 		}
 		return InteractionResult.sidedSuccess(level.isClientSide);
@@ -154,11 +154,11 @@ public class TestTubeItem extends Item {
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
 		AntSpecies species = getQueenSpecies(stack);
 		if (species != null) {
-			tooltip.add(Component.translatable("tooltip.mymod.test_tube_filled",
+			tooltip.add(Component.translatable("tooltip.insects.test_tube_filled",
 					Component.translatable(species.translationKey())).withStyle(ChatFormatting.GOLD));
-			tooltip.add(Component.translatable("tooltip.mymod.test_tube_use").withStyle(ChatFormatting.GRAY));
+			tooltip.add(Component.translatable("tooltip.insects.test_tube_use").withStyle(ChatFormatting.GRAY));
 		} else {
-			tooltip.add(Component.translatable("tooltip.mymod.test_tube_empty").withStyle(ChatFormatting.GRAY));
+			tooltip.add(Component.translatable("tooltip.insects.test_tube_empty").withStyle(ChatFormatting.GRAY));
 		}
 	}
 }

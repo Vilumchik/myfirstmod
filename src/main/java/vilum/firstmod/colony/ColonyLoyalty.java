@@ -34,7 +34,7 @@ public enum ColonyLoyalty implements StringRepresentable {
 	}
 
 	public String translationKey() {
-		return "ant_loyalty.mymod." + this.id;
+		return "ant_loyalty.insects." + this.id;
 	}
 
 	public static ColonyLoyalty byId(String name) {

@@ -140,7 +140,7 @@ public class NuptialFlightManager {
 					10, 0.5, 0.4, 0.5, 0.03);
 
 			if (!forced && !notifiedAny) {
-				nearbyPlayer.displayClientMessage(Component.translatable("message.mymod.nuptial_flight_started"), true);
+				nearbyPlayer.displayClientMessage(Component.translatable("message.insects.nuptial_flight_started"), true);
 				notifiedAny = true;
 			}
 		}

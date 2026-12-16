@@ -1,4 +1,4 @@
-# mymod
+# insects
 
 ## Setup
 

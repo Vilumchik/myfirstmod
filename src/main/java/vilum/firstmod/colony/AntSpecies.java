@@ -53,7 +53,7 @@ public enum AntSpecies implements StringRepresentable {
 	}
 
 	public String translationKey() {
-		return "ant_species.mymod." + this.id;
+		return "ant_species.insects." + this.id;
 	}
 
 	public boolean isPreferredFood(ItemStack stack) {

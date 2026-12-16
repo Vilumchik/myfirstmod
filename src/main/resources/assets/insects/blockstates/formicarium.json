@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "insects:block/formicarium"
+    },
+    "facing=east": {
+      "model": "insects:block/formicarium",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "insects:block/formicarium",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "insects:block/formicarium",
+      "y": 270
+    }
+  }
+}

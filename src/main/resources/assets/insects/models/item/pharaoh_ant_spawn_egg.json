@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "insects:item/pharaoh_ant_spawn_egg"
+  }
+}

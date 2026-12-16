@@ -1,16 +1,16 @@
 {
   "replace": false,
   "values": [
-    "mymod:harvester_mound",
-    "mymod:pharaoh_mound",
-    "mymod:leafcutter_mound",
-    "mymod:harvester_dome",
-    "mymod:pharaoh_dome",
-    "mymod:leafcutter_dome",
-    "mymod:ant_entrance",
-    "mymod:ant_soil",
-    "mymod:ant_trash",
-    "mymod:ant_food_storage",
-    "mymod:ant_fungus"
+    "insects:harvester_mound",
+    "insects:pharaoh_mound",
+    "insects:leafcutter_mound",
+    "insects:harvester_dome",
+    "insects:pharaoh_dome",
+    "insects:leafcutter_dome",
+    "insects:ant_entrance",
+    "insects:ant_soil",
+    "insects:ant_trash",
+    "insects:ant_food_storage",
+    "insects:ant_fungus"
   ]
 }

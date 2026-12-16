@@ -117,7 +117,7 @@ public class FormicariumBlock extends BaseEntityBlock {
 				vilum.firstmod.item.PheromoneWandItem.bindToFormicarium(stack, pos);
 				formicarium.highlightWorkZone(serverLevel);
 				level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8f, 1.4f);
-				player.displayClientMessage(Component.translatable("message.mymod.wand_bound"), true);
+				player.displayClientMessage(Component.translatable("message.insects.wand_bound"), true);
 			}
 			return ItemInteractionResult.sidedSuccess(level.isClientSide);
 		}
@@ -152,7 +152,7 @@ public class FormicariumBlock extends BaseEntityBlock {
 				if (!player.isCreative()) {
 					stack.shrink(1);
 				}
-				player.displayClientMessage(Component.translatable("message.mymod.formicarium_fed", val), true);
+				player.displayClientMessage(Component.translatable("message.insects.formicarium_fed", val), true);
 				level.playSound(null, pos, SoundEvents.GENERIC_EAT, SoundSource.BLOCKS, 0.5f, 1.5f);
 			}
 			return ItemInteractionResult.sidedSuccess(level.isClientSide);

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "insects:item/leafcutter_ant_spawn_egg"
+  }
+}

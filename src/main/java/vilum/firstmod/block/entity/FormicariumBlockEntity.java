@@ -171,7 +171,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 				TestTubeItem.clearQueen(tubeStack);
 			}
 			syncToClients();
-			player.displayClientMessage(Component.translatable("message.mymod.queen_settled_formicarium",
+			player.displayClientMessage(Component.translatable("message.insects.queen_settled_formicarium",
 					Component.translatable(tubeSpecies.translationKey())), true);
 			return true;
 		}
@@ -185,22 +185,22 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 				syncFromColony(colony);
 				TestTubeItem.clearQueen(tubeStack);
 				syncToClients();
-				player.displayClientMessage(Component.translatable("message.mymod.extra_queen_added", this.queenCount), true);
+				player.displayClientMessage(Component.translatable("message.insects.extra_queen_added", this.queenCount), true);
 				return true;
 			}
 		}
 
-		player.displayClientMessage(Component.translatable("message.mymod.formicarium_occupied"), true);
+		player.displayClientMessage(Component.translatable("message.insects.formicarium_occupied"), true);
 		return false;
 	}
 
 	public boolean tryExtractAntibiotic(ServerLevel level, Player player, ItemStack bottleStack) {
 		if (!this.hasColony) {
-			player.displayClientMessage(Component.translatable("message.mymod.formicarium_empty"), true);
+			player.displayClientMessage(Component.translatable("message.insects.formicarium_empty"), true);
 			return false;
 		}
 		if (this.antibioticCharge < 25) {
-			player.displayClientMessage(Component.translatable("message.mymod.antibiotic_not_ready", this.antibioticCharge), true);
+			player.displayClientMessage(Component.translatable("message.insects.antibiotic_not_ready", this.antibioticCharge), true);
 			return false;
 		}
 
@@ -221,7 +221,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 			player.drop(antibiotic, false);
 		}
 		syncToClients();
-		player.displayClientMessage(Component.translatable("message.mymod.antibiotic_collected"), true);
+		player.displayClientMessage(Component.translatable("message.insects.antibiotic_collected"), true);
 		return true;
 	}
 
@@ -235,7 +235,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		syncFromColony(colony);
 		syncToClients();
 		highlightWorkZone(level);
-		player.displayClientMessage(Component.translatable("message.mymod.zone_set",
+		player.displayClientMessage(Component.translatable("message.insects.zone_set",
 				colony.getWorkZoneSizeX(), colony.getWorkZoneSizeZ()), true);
 	}
 
@@ -249,7 +249,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		syncFromColony(colony);
 		syncToClients();
 		if (player != null) {
-			player.displayClientMessage(Component.translatable("message.mymod.zone_cleared"), true);
+			player.displayClientMessage(Component.translatable("message.insects.zone_cleared"), true);
 		}
 	}
 
@@ -289,7 +289,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 
 	public void dispatchSquad(ServerLevel level, Player player, SquadMode mode) {
 		if (!this.hasColony) {
-			player.displayClientMessage(Component.translatable("message.mymod.formicarium_empty"), true);
+			player.displayClientMessage(Component.translatable("message.insects.formicarium_empty"), true);
 			return;
 		}
 		recallSquad(level, null);
@@ -312,7 +312,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 			deployWorkers = Math.min(6, workersAvailable);
 			deploySoldiers = 0;
 			if (deployWorkers <= 0) {
-				player.displayClientMessage(Component.translatable("message.mymod.no_workers_to_dispatch"), true);
+				player.displayClientMessage(Component.translatable("message.insects.no_workers_to_dispatch"), true);
 				return;
 			}
 		} else {
@@ -320,7 +320,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 			deploySoldiers = Math.min(6, soldiersAvailable);
 			deployWorkers = 0;
 			if (deploySoldiers <= 0) {
-				player.displayClientMessage(Component.translatable("message.mymod.no_soldiers_to_dispatch"), true);
+				player.displayClientMessage(Component.translatable("message.insects.no_soldiers_to_dispatch"), true);
 				return;
 			}
 		}
@@ -338,7 +338,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		ColonyManager.get(level).setDirty();
 		syncFromColony(colony);
 		syncToClients();
-		player.displayClientMessage(Component.translatable("message.mymod.squad_dispatched",
+		player.displayClientMessage(Component.translatable("message.insects.squad_dispatched",
 				deployWorkers + deploySoldiers, Component.translatable(mode.translationKey())), true);
 	}
 
@@ -379,7 +379,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		}
 		syncToClients();
 		if (player != null) {
-			player.displayClientMessage(Component.translatable("message.mymod.squad_recalled", returned), true);
+			player.displayClientMessage(Component.translatable("message.insects.squad_recalled", returned), true);
 		}
 	}
 
@@ -586,7 +586,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 
 	@Override
 	public Component getDisplayName() {
-		return Component.translatable("block.mymod.formicarium");
+		return Component.translatable("block.insects.formicarium");
 	}
 
 	@Nullable

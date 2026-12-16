@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "layers=1": {
+      "model": "insects:block/pharaoh_dome_height2"
+    },
+    "layers=2": {
+      "model": "insects:block/pharaoh_dome_height4"
+    },
+    "layers=3": {
+      "model": "insects:block/pharaoh_dome_height6"
+    },
+    "layers=4": {
+      "model": "insects:block/pharaoh_dome_height8"
+    },
+    "layers=5": {
+      "model": "insects:block/pharaoh_dome_height10"
+    },
+    "layers=6": {
+      "model": "insects:block/pharaoh_dome_height12"
+    },
+    "layers=7": {
+      "model": "insects:block/pharaoh_dome_height14"
+    },
+    "layers=8": {
+      "model": "insects:block/pharaoh_dome_height16"
+    }
+  }
+}

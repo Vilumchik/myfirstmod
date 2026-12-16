@@ -27,19 +27,19 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 		int y = this.topPos;
 
 		// Dispatch Gather Squad (Workers only)
-		this.addRenderableWidget(Button.builder(Component.translatable("gui.mymod.btn_gather"), btn ->
+		this.addRenderableWidget(Button.builder(Component.translatable("gui.insects.btn_gather"), btn ->
 						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_DISPATCH_GATHER)))
 				.bounds(x + 8, y + 92, 46, 18)
 				.build());
 
 		// Dispatch Combat Squad (Soldiers only)
-		this.addRenderableWidget(Button.builder(Component.translatable("gui.mymod.btn_combat"), btn ->
+		this.addRenderableWidget(Button.builder(Component.translatable("gui.insects.btn_combat"), btn ->
 						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_DISPATCH_COMBAT)))
 				.bounds(x + 56, y + 92, 46, 18)
 				.build());
 
 		// Recall Squad
-		this.addRenderableWidget(Button.builder(Component.translatable("gui.mymod.btn_recall"), btn ->
+		this.addRenderableWidget(Button.builder(Component.translatable("gui.insects.btn_recall"), btn ->
 						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_RECALL)))
 				.bounds(x + 104, y + 92, 46, 18)
 				.build());
@@ -106,8 +106,8 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 		graphics.drawString(this.font, this.playerInventoryTitle, 8, this.inventoryLabelY, 0xFF404040, false);
 
 		if (!this.menu.hasColony()) {
-			graphics.drawString(this.font, Component.translatable("gui.mymod.empty_line1"), 12, 24, 0xFFFFCC80, false);
-			graphics.drawString(this.font, Component.translatable("gui.mymod.empty_line2"), 12, 34, 0xFFCCCCCC, false);
+			graphics.drawString(this.font, Component.translatable("gui.insects.empty_line1"), 12, 24, 0xFFFFCC80, false);
+			graphics.drawString(this.font, Component.translatable("gui.insects.empty_line2"), 12, 34, 0xFFCCCCCC, false);
 		} else {
 			AntSpecies sp = this.menu.getSpecies();
 			graphics.drawString(this.font, Component.translatable(sp.translationKey()), 12, 22, 0xFFFFE082, false);
@@ -117,18 +117,18 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 			// Work Zone indicator line right above food/filter slots!
 			if (this.menu.hasWorkZone()) {
 				graphics.drawString(this.font,
-						Component.translatable("gui.mymod.zone_active", this.menu.getWorkZoneSizeX(), this.menu.getWorkZoneSizeZ()),
+						Component.translatable("gui.insects.zone_active", this.menu.getWorkZoneSizeX(), this.menu.getWorkZoneSizeZ()),
 						12, 56, 0xFFA5D6A7, false);
 			} else {
-				graphics.drawString(this.font, Component.translatable("gui.mymod.zone_default"), 12, 56, 0xFF9E9E9E, false);
+				graphics.drawString(this.font, Component.translatable("gui.insects.zone_default"), 12, 56, 0xFF9E9E9E, false);
 			}
 
-			graphics.drawString(this.font, Component.translatable("gui.mymod.slot_food"), 31, 70, 0xFF81C784, false);
-			graphics.drawString(this.font, Component.translatable("gui.mymod.slot_filter"), 66, 70, 0xFF90CAF9, false);
+			graphics.drawString(this.font, Component.translatable("gui.insects.slot_food"), 31, 70, 0xFF81C784, false);
+			graphics.drawString(this.font, Component.translatable("gui.insects.slot_filter"), 66, 70, 0xFF90CAF9, false);
 
 			SquadMode mode = this.menu.getSquadMode();
 			String antiPct = this.menu.getAntibioticCharge() + "%";
-			graphics.drawString(this.font, Component.translatable("gui.mymod.anti_short", antiPct), 114, 79, 0xFF0277BD, false);
+			graphics.drawString(this.font, Component.translatable("gui.insects.anti_short", antiPct), 114, 79, 0xFF0277BD, false);
 			graphics.drawString(this.font, Component.translatable(mode.translationKey()), 110, 6, 0xFFFFF59D, false);
 		}
 	}

@@ -70,7 +70,7 @@ public enum AntCaste implements StringRepresentable {
 	}
 
 	public String translationKey() {
-		return "ant_caste.mymod." + this.id;
+		return "ant_caste.insects." + this.id;
 	}
 
 	public static AntCaste byId(String name) {

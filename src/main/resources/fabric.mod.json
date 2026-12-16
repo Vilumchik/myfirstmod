@@ -1,8 +1,8 @@
 {
 	"schemaVersion": 1,
-	"id": "mymod",
+	"id": "insects",
 	"version": "${version}",
-	"name": "MyFirstMod — Ant Colonies",
+	"name": "Insects",
 	"description": "Adds realistic ant colonies with 3 competing species (Harvester, Pharaoh, Leafcutter), underground chambered anthills, nuptial flights, Formicariums, ant squads, Chitin Ant Claws, and stackable Ant Antibiotics.",
 	"authors": [
 		"Vilumchik"
@@ -12,7 +12,7 @@
 		"sources": "https://github.com/FabricMC/fabric-example-mod"
 	},
 	"license": "CC0-1.0",
-	"icon": "assets/mymod/icon.png",
+	"icon": "assets/insects/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
@@ -26,9 +26,9 @@
 		]
 	},
 	"mixins": [
-		"mymod.mixins.json",
+		"insects.mixins.json",
 		{
-			"config": "mymod.client.mixins.json",
+			"config": "insects.client.mixins.json",
 			"environment": "client"
 		}
 	],

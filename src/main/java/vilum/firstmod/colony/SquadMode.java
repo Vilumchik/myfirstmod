@@ -25,7 +25,7 @@ public enum SquadMode implements StringRepresentable {
 	}
 
 	public String translationKey() {
-		return "ant_squad_mode.mymod." + this.id;
+		return "ant_squad_mode.insects." + this.id;
 	}
 
 	public static SquadMode byId(String name) {

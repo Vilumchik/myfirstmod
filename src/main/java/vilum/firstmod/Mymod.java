@@ -36,7 +36,7 @@ import vilum.firstmod.worldgen.ModWorldGen;
 import java.util.List;
 
 public class Mymod implements ModInitializer {
-	public static final String MOD_ID = "mymod";
+	public static final String MOD_ID = "insects";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	@Override
@@ -88,10 +88,10 @@ public class Mymod implements ModInitializer {
 						NuptialFlightManager.FlightResult res = NuptialFlightManager.startNuptialFlightForced(ctx.getSource().getLevel());
 						if (res.coloniesTriggered() > 0) {
 							ctx.getSource().sendSuccess(() -> Component.translatable(
-									"message.mymod.antflight_command_ok",
+									"message.insects.antflight_command_ok",
 									res.totalScheduledAlates(), res.coloniesTriggered()), true);
 						} else {
-							ctx.getSource().sendFailure(Component.translatable("message.mymod.antflight_no_colonies"));
+							ctx.getSource().sendFailure(Component.translatable("message.insects.antflight_no_colonies"));
 						}
 						return res.coloniesTriggered();
 					}));
@@ -110,7 +110,7 @@ public class Mymod implements ModInitializer {
 										boolean ok = AntHillStructureBuilder.buildAnthill(level, surfacePos, sp, ColonyLoyalty.WILD, null, sz, level.random);
 										if (ok) {
 											ctx.getSource().sendSuccess(() -> Component.translatable(
-													"message.mymod.anthill_spawned",
+													"message.insects.anthill_spawned",
 													Component.translatable(sp.translationKey()),
 													Component.translatable(sz.translationKey()),
 													surfacePos.getX(), surfacePos.getY(), surfacePos.getZ()), true);
@@ -119,7 +119,7 @@ public class Mymod implements ModInitializer {
 									}))));
 		});
 
-		LOGGER.info("MyMod Ants initialized successfully!");
+		LOGGER.info("Insects mod initialized successfully!");
 	}
 
 	public static ResourceLocation id(String path) {

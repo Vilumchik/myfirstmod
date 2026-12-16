@@ -88,6 +88,6 @@ public class AntAntibioticBottleItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-		tooltip.add(Component.translatable("tooltip.mymod.ant_antibiotic_bottle").withStyle(ChatFormatting.AQUA));
+		tooltip.add(Component.translatable("tooltip.insects.ant_antibiotic_bottle").withStyle(ChatFormatting.AQUA));
 	}
 }

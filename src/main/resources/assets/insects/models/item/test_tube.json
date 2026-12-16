@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "insects:item/test_tube"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "insects:filled": 1.0
+      },
+      "model": "insects:item/test_tube_filled"
+    }
+  ]
+}

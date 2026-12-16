@@ -43,7 +43,7 @@ public class ModItems {
 			BuiltInRegistries.CREATIVE_MODE_TAB,
 			Mymod.id("ants"),
 			FabricItemGroup.builder()
-					.title(Component.translatable("itemGroup.mymod.ants"))
+					.title(Component.translatable("itemGroup.insects.ants"))
 					.icon(() -> new ItemStack(ModBlocks.FORMICARIUM))
 					.displayItems((params, output) -> {
 						output.accept(ModBlocks.FORMICARIUM);

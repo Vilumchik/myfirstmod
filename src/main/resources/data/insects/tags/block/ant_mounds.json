@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "insects:harvester_mound",
+    "insects:pharaoh_mound",
+    "insects:leafcutter_mound"
+  ]
+}

@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public class ColonyManager extends SavedData {
-	private static final String SAVE_NAME = "mymod_ant_colonies";
+	private static final String SAVE_NAME = "insects_ant_colonies";
 	private static final Factory<ColonyManager> FACTORY = new Factory<>(
 			ColonyManager::new,
 			ColonyManager::load,

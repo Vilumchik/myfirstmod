@@ -44,7 +44,7 @@ public enum AntHillSize implements StringRepresentable {
 	}
 
 	public String translationKey() {
-		return "ant_hill_size.mymod." + this.id;
+		return "ant_hill_size.insects." + this.id;
 	}
 
 	public static AntHillSize pickRandom(RandomSource random) {

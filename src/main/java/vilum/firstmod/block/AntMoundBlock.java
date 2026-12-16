@@ -120,7 +120,7 @@ public class AntMoundBlock extends BaseEntityBlock {
 			ColonyData colony = moundBe.getOrCreateColony(serverLevel);
 			if (colony != null) {
 				player.displayClientMessage(
-						Component.translatable("message.mymod.anthill_status",
+						Component.translatable("message.insects.anthill_status",
 								Component.translatable(colony.getSpecies().translationKey()),
 								moundBe.getRoomCount(),
 								Component.translatable(colony.getLoyalty().translationKey()),

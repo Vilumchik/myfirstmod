@@ -27,6 +27,6 @@ public class AntClawsItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-		tooltip.add(Component.translatable("tooltip.mymod.ant_claws").withStyle(ChatFormatting.GRAY));
+		tooltip.add(Component.translatable("tooltip.insects.ant_claws").withStyle(ChatFormatting.GRAY));
 	}
 }

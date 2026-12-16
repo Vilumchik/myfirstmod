@@ -68,7 +68,7 @@ public class PheromoneWandItem extends Item {
 		BlockPos boundPos = stack.get(ModDataComponents.BOUND_FORMICARIUM);
 		if (boundPos == null) {
 			if (!level.isClientSide) {
-				player.displayClientMessage(Component.translatable("message.mymod.wand_not_bound"), true);
+				player.displayClientMessage(Component.translatable("message.insects.wand_not_bound"), true);
 			}
 			return InteractionResult.sidedSuccess(level.isClientSide);
 		}
@@ -77,11 +77,11 @@ public class PheromoneWandItem extends Item {
 			if (!(serverLevel.getBlockEntity(boundPos) instanceof FormicariumBlockEntity formicarium)) {
 				stack.remove(ModDataComponents.BOUND_FORMICARIUM);
 				stack.remove(ModDataComponents.ZONE_CORNER_1);
-				player.displayClientMessage(Component.translatable("message.mymod.wand_formicarium_missing"), true);
+				player.displayClientMessage(Component.translatable("message.insects.wand_formicarium_missing"), true);
 				return InteractionResult.FAIL;
 			}
 			if (!formicarium.hasColony()) {
-				player.displayClientMessage(Component.translatable("message.mymod.formicarium_empty"), true);
+				player.displayClientMessage(Component.translatable("message.insects.formicarium_empty"), true);
 				return InteractionResult.FAIL;
 			}
 
@@ -92,7 +92,7 @@ public class PheromoneWandItem extends Item {
 						clickedPos.getX() + 0.5, clickedPos.getY() + 1.2, clickedPos.getZ() + 0.5,
 						10, 0.25, 0.4, 0.25, 0.02);
 				serverLevel.playSound(null, clickedPos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 1.2f);
-				player.displayClientMessage(Component.translatable("message.mymod.zone_corner1_set",
+				player.displayClientMessage(Component.translatable("message.insects.zone_corner1_set",
 						clickedPos.getX(), clickedPos.getY(), clickedPos.getZ()), true);
 			} else {
 				formicarium.setWorkZone(serverLevel, corner1, clickedPos, player);
@@ -118,7 +118,7 @@ public class PheromoneWandItem extends Item {
 			}
 			if (!myAnts.isEmpty()) {
 				serverLevel.playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.6f, 1.6f);
-				player.displayClientMessage(Component.translatable("message.mymod.squad_target_set", myAnts.size()), true);
+				player.displayClientMessage(Component.translatable("message.insects.squad_target_set", myAnts.size()), true);
 				return InteractionResult.SUCCESS;
 			}
 		}
@@ -157,14 +157,14 @@ public class PheromoneWandItem extends Item {
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
 		BlockPos bound = stack.get(ModDataComponents.BOUND_FORMICARIUM);
 		if (bound != null) {
-			tooltip.add(Component.translatable("tooltip.mymod.wand_bound", bound.getX(), bound.getY(), bound.getZ())
+			tooltip.add(Component.translatable("tooltip.insects.wand_bound", bound.getX(), bound.getY(), bound.getZ())
 					.withStyle(ChatFormatting.GREEN));
 			BlockPos c1 = stack.get(ModDataComponents.ZONE_CORNER_1);
 			if (c1 != null) {
-				tooltip.add(Component.translatable("tooltip.mymod.wand_corner1", c1.getX(), c1.getY(), c1.getZ())
+				tooltip.add(Component.translatable("tooltip.insects.wand_corner1", c1.getX(), c1.getY(), c1.getZ())
 						.withStyle(ChatFormatting.YELLOW));
 			}
 		}
-		tooltip.add(Component.translatable("tooltip.mymod.pheromone_wand").withStyle(ChatFormatting.GRAY));
+		tooltip.add(Component.translatable("tooltip.insects.pheromone_wand").withStyle(ChatFormatting.GRAY));
 	}
 }

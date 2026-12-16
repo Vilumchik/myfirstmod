@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "insects:block/ant_brood_0"
+    },
+    "stage=1": {
+      "model": "insects:block/ant_brood_1"
+    },
+    "stage=2": {
+      "model": "insects:block/ant_brood_2"
+    }
+  }
+}

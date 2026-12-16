@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  C",
+    " S ",
+    "T  "
+  ],
+  "key": {
+    "C": {
+      "item": "insects:chitin"
+    },
+    "S": {
+      "item": "minecraft:sugar"
+    },
+    "T": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "insects:pheromone_wand",
+    "count": 1
+  }
+}

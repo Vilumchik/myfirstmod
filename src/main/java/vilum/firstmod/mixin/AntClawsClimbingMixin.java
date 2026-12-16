@@ -19,7 +19,7 @@ import vilum.firstmod.item.AntClawsItem;
 public abstract class AntClawsClimbingMixin {
 
 	@Inject(method = "onClimbable", at = @At("RETURN"), cancellable = true)
-	private void mymod$allowAntClawsWallClimbing(CallbackInfoReturnable<Boolean> cir) {
+	private void insects$allowAntClawsWallClimbing(CallbackInfoReturnable<Boolean> cir) {
 		if (cir.getReturnValue()) {
 			return;
 		}

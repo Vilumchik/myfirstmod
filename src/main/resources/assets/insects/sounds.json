@@ -1,0 +1,19 @@
+{
+  "entity.ant.hurt": {
+    "subtitle": "subtitles.insects.entity.ant.hurt",
+    "sounds": [
+      { "name": "insects:entity/ant/hurt1", "volume": 1.0, "pitch": 1.0 },
+      { "name": "insects:entity/ant/hurt2", "volume": 1.0, "pitch": 1.04 },
+      { "name": "insects:entity/ant/hurt3", "volume": 1.0, "pitch": 0.96 },
+      { "name": "insects:entity/ant/hurt4", "volume": 1.0, "pitch": 1.0 },
+      { "name": "insects:entity/ant/hurt5", "volume": 1.0, "pitch": 1.05 }
+    ]
+  },
+  "entity.ant.death": {
+    "subtitle": "subtitles.insects.entity.ant.death",
+    "sounds": [
+      { "name": "insects:entity/ant/death1", "volume": 1.0, "pitch": 0.86 },
+      { "name": "insects:entity/ant/death2", "volume": 1.0, "pitch": 0.82 }
+    ]
+  }
+}
