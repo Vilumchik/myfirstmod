@@ -108,6 +108,11 @@ public class AntMoundBlockEntity extends BlockEntity {
 	}
 
 	@Nullable
+	public BlockPos getSolariumChamber() {
+		return this.savedSolariumChamber;
+	}
+
+	@Nullable
 	public ColonyData getOrCreateColony(ServerLevel level) {
 		ColonyManager manager = ColonyManager.get(level);
 		if (this.colonyId != null) {

@@ -22,7 +22,7 @@ public class AntClimberPathNavigation extends PathNavigation {
 	public AntClimberPathNavigation(AntEntity ant, Level level) {
 		super(ant, level);
 		this.ant = ant;
-		this.setMaxVisitedNodesMultiplier(2.2f);
+		this.setMaxVisitedNodesMultiplier(2.0f);
 	}
 
 	@Override
@@ -30,7 +30,7 @@ public class AntClimberPathNavigation extends PathNavigation {
 		this.nodeEvaluator = new AntClimberNodeEvaluator();
 		this.nodeEvaluator.setCanPassDoors(true);
 		this.nodeEvaluator.setCanFloat(true);
-		return new PathFinder(this.nodeEvaluator, Math.max(maxVisitedNodes, 1200));
+		return new PathFinder(this.nodeEvaluator, Math.max(maxVisitedNodes, 2400));
 	}
 
 	@Override

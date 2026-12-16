@@ -100,8 +100,39 @@ public final class AntClimbHelper {
 	}
 
 	/**
+	 * True if {@code neighborPos} provides a full climbable support face in direction {@code dirFromCell}
+	 * relative to an adjacent passable cell. Prevents thin floor decorations (3px brood, 6px food piles,
+	 * thin dome layers) from falsely registering as full vertical walls or elevated floors!
+	 */
+	public static boolean isDirectionalSurfaceSupport(CollisionGetter level, BlockPos neighborPos,
+													  Direction dirFromCell, @Nullable AntEntity ant) {
+		BlockState state = level.getBlockState(neighborPos);
+		if (state.isAir() || isHazardous(state)) {
+			return false;
+		}
+		if (state.getBlock() instanceof AntEntranceBlock && state.getValue(AntEntranceBlock.OPEN)) {
+			return false;
+		}
+		CollisionContext ctx = ant != null ? CollisionContext.of(ant) : CollisionContext.empty();
+		VoxelShape shape = state.getCollisionShape(level, neighborPos, ctx);
+		if (shape.isEmpty()) {
+			return false;
+		}
+		if (dirFromCell == Direction.DOWN) {
+			// Must actually reach near the top of the block below to act as floor for the cell above
+			return shape.max(Direction.Axis.Y) >= 0.75;
+		}
+		if (dirFromCell == Direction.UP) {
+			// Must actually reach near the bottom of the block above to act as ceiling for the cell below
+			return shape.min(Direction.Axis.Y) <= 0.25;
+		}
+		// Horizontal wall: must be tall enough to climb (>= 0.75 blocks), not a low floor pile
+		return shape.max(Direction.Axis.Y) >= 0.75;
+	}
+
+	/**
 	 * Returns a 6-bit mask of which adjacent directions from {@code cellPos} have a climbable solid surface.
-	 * If {@code cellPos} itself contains a low partial block (e.g. a low dome layer or slab), DOWN is included.
+	 * If {@code cellPos} itself contains a low partial block (e.g. a low dome layer, slab, or chamber pile), DOWN is included.
 	 */
 	public static int getSurfaceMask(CollisionGetter level, BlockPos cellPos, @Nullable AntEntity ant) {
 		int mask = 0;
@@ -120,7 +151,7 @@ public final class AntClimbHelper {
 				continue;
 			}
 			cursor.setWithOffset(cellPos, dir);
-			if (isClimbableBlock(level, cursor, ant)) {
+			if (isDirectionalSurfaceSupport(level, cursor, dir, ant)) {
 				mask |= bit(dir);
 			}
 		}

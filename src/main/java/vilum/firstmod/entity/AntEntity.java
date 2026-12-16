@@ -30,7 +30,6 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -55,6 +54,7 @@ import vilum.firstmod.entity.ai.AntSpeciesCompetitionGoal;
 import vilum.firstmod.entity.ai.AntSquadCombatGoal;
 import vilum.firstmod.entity.ai.AntSquadCombatTargetGoal;
 import vilum.firstmod.entity.ai.AntSquadGatherGoal;
+import vilum.firstmod.entity.ai.AntStrollGoal;
 import vilum.firstmod.entity.ai.navigation.AntClimbHelper;
 import vilum.firstmod.entity.ai.navigation.AntClimberPathNavigation;
 import vilum.firstmod.entity.ai.navigation.AntMoveControl;
@@ -128,7 +128,7 @@ public class AntEntity extends PathfinderMob {
 				.add(Attributes.MAX_HEALTH, 3.0)
 				.add(Attributes.MOVEMENT_SPEED, 0.28)
 				.add(Attributes.ATTACK_DAMAGE, 0.75)
-				.add(Attributes.FOLLOW_RANGE, 40.0)
+				.add(Attributes.FOLLOW_RANGE, 48.0)
 				.add(Attributes.ARMOR, 0.0);
 	}
 
@@ -155,7 +155,7 @@ public class AntEntity extends PathfinderMob {
 		this.goalSelector.addGoal(4, new AntSquadCombatGoal(this));
 		this.goalSelector.addGoal(5, new AntSquadGatherGoal(this));
 		this.goalSelector.addGoal(6, new AntForageAndWorkGoal(this));
-		this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.85));
+		this.goalSelector.addGoal(7, new AntStrollGoal(this, 0.85));
 		this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 6.0f));
 		this.goalSelector.addGoal(9, new RandomLookAroundGoal(this));
 
@@ -217,6 +217,10 @@ public class AntEntity extends PathfinderMob {
 		if (armor != null) {
 			armor.setBaseValue(caste == AntCaste.SOLDIER ? 2.0 : (caste == AntCaste.QUEEN ? 1.0 : 0.0));
 		}
+		AttributeInstance followRange = getAttribute(Attributes.FOLLOW_RANGE);
+		if (followRange != null && followRange.getBaseValue() < 48.0) {
+			followRange.setBaseValue(48.0);
+		}
 		refreshDimensions();
 	}
 
@@ -276,6 +280,15 @@ public class AntEntity extends PathfinderMob {
 	protected void customServerAiStep() {
 		super.customServerAiStep();
 		tickClimbingState();
+	}
+
+	@Override
+	protected void doPush(Entity entity) {
+		// Nestmates slip smoothly past each other in narrow 1x1 anthill tunnels instead of body-blocking!
+		if (entity instanceof AntEntity other && this.isSameColony(other)) {
+			return;
+		}
+		super.doPush(entity);
 	}
 
 	@Override
