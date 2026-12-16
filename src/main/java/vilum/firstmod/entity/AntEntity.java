@@ -103,6 +103,9 @@ public class AntEntity extends PathfinderMob {
 	private BlockPos attachedBlockPos;
 	private int climbLockoutTicks = 0;
 	private int idleCeilingTicks = 0;
+	private int idleWallTicks = 0;
+	private int wallStallTicks = 0;
+	private Vec3 lastWallCheckPos = Vec3.ZERO;
 	private int unreachableTargetChecks = 0;
 	private Vec3 pendingClimbVelocity = Vec3.ZERO;
 
@@ -387,6 +390,8 @@ public class AntEntity extends PathfinderMob {
 		// STATE 1: NORMAL FLOOR (Direction.DOWN)
 		if (face == Direction.DOWN) {
 			this.idleCeilingTicks = 0;
+			this.idleWallTicks = 0;
+			this.wallStallTicks = 0;
 			BlockPos floorBlock = AntClimbHelper.findContactBlockPos(this.level(), this, Direction.DOWN, 0.09);
 			if (floorBlock != null) {
 				this.attachedBlockPos = floorBlock;
@@ -434,6 +439,29 @@ public class AntEntity extends PathfinderMob {
 			if (wallBlock != null) {
 				this.attachedBlockPos = wallBlock;
 
+				// Track idle & stall timers on walls so an ant can NEVER spin or freeze forever on a wall
+				if (!hasWanted) {
+					this.wallStallTicks = 0;
+					this.idleWallTicks++;
+					if (this.idleWallTicks > 80 && isSafeToDropBelow()) {
+						detachAndFall(8);
+						return;
+					}
+				} else {
+					this.idleWallTicks = 0;
+					if (this.position().distanceToSqr(this.lastWallCheckPos) < 0.025 * 0.025) {
+						this.wallStallTicks++;
+					} else {
+						this.wallStallTicks = 0;
+						this.lastWallCheckPos = this.position();
+					}
+					if (this.wallStallTicks > 24 && isSafeToDropBelow()) {
+						detachAndFall(10);
+						this.getNavigation().stop();
+						return;
+					}
+				}
+
 				// 2a. Concave Wall -> Floor: return to floor when touching ground and not actively climbing up
 				BlockPos floorBlock = AntClimbHelper.findContactBlockPos(this.level(), this, Direction.DOWN, 0.08);
 				if (floorBlock != null) {
@@ -442,6 +470,8 @@ public class AntEntity extends PathfinderMob {
 						setClimbFace(Direction.DOWN);
 						this.attachedBlockPos = floorBlock;
 						this.pendingClimbVelocity = Vec3.ZERO;
+						this.wallStallTicks = 0;
+						this.idleWallTicks = 0;
 						return;
 					}
 				}
@@ -473,6 +503,23 @@ public class AntEntity extends PathfinderMob {
 								return;
 							}
 						}
+					}
+
+					// 2c-bis. Push-off onto an opposite floor/shelf when target is directly AWAY from this wall!
+					// (Prevents getting stuck projecting a perpendicular vector onto the wall plane with zero tangent!)
+					double intoWall = toTarget.x * face.getStepX() + toTarget.z * face.getStepZ();
+					if (intoWall < -0.35
+							&& (preferredFace == Direction.DOWN || preferredFace == face.getOpposite())
+							&& toTarget.y <= 0.35
+							&& isSafeToDropBelow()) {
+						double horizLen = Math.sqrt(toTarget.x * toTarget.x + toTarget.z * toTarget.z);
+						detachAndFall(8);
+						if (horizLen > 0.05) {
+							double push = toTarget.y >= -0.35 ? 0.16 : 0.10;
+							double hopY = (toTarget.y >= -0.35 && horizLen < 1.8) ? 0.16 : 0.0;
+							this.setDeltaMovement((toTarget.x / horizLen) * push, hopY, (toTarget.z / horizLen) * push);
+						}
+						return;
 					}
 				}
 				return;
@@ -643,6 +690,9 @@ public class AntEntity extends PathfinderMob {
 		setClimbFace(face);
 		this.attachedBlockPos = blockPos;
 		this.idleCeilingTicks = 0;
+		this.idleWallTicks = 0;
+		this.wallStallTicks = 0;
+		this.lastWallCheckPos = this.position();
 		this.resetFallDistance();
 	}
 
@@ -650,6 +700,8 @@ public class AntEntity extends PathfinderMob {
 		setClimbFace(Direction.DOWN);
 		this.attachedBlockPos = null;
 		this.idleCeilingTicks = 0;
+		this.idleWallTicks = 0;
+		this.wallStallTicks = 0;
 		this.climbLockoutTicks = Math.max(this.climbLockoutTicks, lockoutTicks);
 		this.pendingClimbVelocity = Vec3.ZERO;
 		Vec3 dm = this.getDeltaMovement();
@@ -694,8 +746,11 @@ public class AntEntity extends PathfinderMob {
 			Vec3 moveDelta = new Vec3(this.getX() - this.xo, this.getY() - this.yo, this.getZ() - this.zo);
 			double nDot = moveDelta.dot(targetUp);
 			Vec3 tangentMove = moveDelta.subtract(targetUp.scale(nDot));
-			if (tangentMove.lengthSqr() > 0.004 * 0.004) {
-				this.clientWallForward = tangentMove.normalize();
+			// Ignore tiny sub-centimeter micro-jitter so a stationary ant on a wall never spins in place!
+			if (tangentMove.lengthSqr() > 0.016 * 0.016) {
+				Vec3 desiredWallFwd = tangentMove.normalize();
+				Vec3 smoothed = this.clientWallForward.scale(0.65).add(desiredWallFwd.scale(0.35));
+				this.clientWallForward = smoothed.lengthSqr() > 1.0E-4 ? smoothed.normalize() : desiredWallFwd;
 			} else {
 				// Keep previous wall forward projected onto current wall plane (default pointing UP)
 				Vec3 proj = this.clientWallForward.subtract(targetUp.scale(this.clientWallForward.dot(targetUp)));
