@@ -73,12 +73,6 @@ public final class ColonyWarManager {
 					&& !(level.getBlockState(rival.getHomePos()).getBlock() instanceof AntMoundBlock)) {
 				// Rival mound was already broken
 				manager.removeColony(rival.getId());
-			} else {
-				// Subtle wartime pheromone cue right on the mound apex (territory itself remains invisible!)
-				BlockPos home = colony.getHomePos();
-				level.sendParticles(ParticleTypes.ANGRY_VILLAGER,
-						home.getX() + 0.5, home.getY() + 0.85, home.getZ() + 0.5,
-						1, 0.25, 0.15, 0.25, 0.0);
 			}
 		}
 
@@ -91,7 +85,6 @@ public final class ColonyWarManager {
 					nearestRival.setWarTargetColonyId(colony.getId());
 				}
 				manager.setDirty();
-				broadcastWarStarted(level, colony, nearestRival);
 			}
 		}
 
@@ -300,20 +293,6 @@ public final class ColonyWarManager {
 
 		// Broadcast victory to nearby players
 		broadcastWarWon(level, winner, winnerSpecies, loserSpecies, enemyHome);
-	}
-
-	private static void broadcastWarStarted(ServerLevel level, ColonyData a, ColonyData b) {
-		double midX = (a.getHomePos().getX() + b.getHomePos().getX()) * 0.5;
-		double midY = (a.getHomePos().getY() + b.getHomePos().getY()) * 0.5;
-		double midZ = (a.getHomePos().getZ() + b.getHomePos().getZ()) * 0.5;
-		Component msg = Component.translatable("message.insects.colony_war_started",
-				Component.translatable(a.getSpecies().translationKey()),
-				Component.translatable(b.getSpecies().translationKey()));
-		for (ServerPlayer player : level.players()) {
-			if (player.distanceToSqr(midX, midY, midZ) <= 56.0 * 56.0) {
-				player.displayClientMessage(msg, false);
-			}
-		}
 	}
 
 	private static void broadcastWarWon(ServerLevel level, ColonyData winner, AntSpecies winnerSpecies,
