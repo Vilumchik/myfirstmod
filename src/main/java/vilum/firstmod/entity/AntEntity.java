@@ -892,7 +892,7 @@ public class AntEntity extends PathfinderMob {
 				lootingLevel = EnchantmentHelper.getItemEnchantmentLevel(lootingHolder.get(), weapon);
 			}
 		}
-		float finalChance = Math.min(1.0f, chance + lootingLevel * 0.03f);
+		float finalChance = Math.min(1.0f, chance + lootingLevel * 0.015f);
 		if (this.random.nextFloat() < finalChance) {
 			int count = (getCaste() == AntCaste.QUEEN && this.random.nextFloat() < 0.35f) ? 2 : 1;
 			spawnAtLocation(new ItemStack(ModItems.CHITIN, count));
