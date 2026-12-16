@@ -37,6 +37,7 @@ public class AntClimberNodeEvaluator extends NodeEvaluator {
 	private static final byte PASSABLE_YES = 1;
 
 	private final Long2ByteMap passableCache = new Long2ByteOpenHashMap();
+	private final Long2ByteMap floorBarrierCache = new Long2ByteOpenHashMap();
 	private final Long2IntMap surfaceMaskCache = new Long2IntOpenHashMap();
 	private final BlockPos.MutableBlockPos scratchPos = new BlockPos.MutableBlockPos();
 
@@ -47,6 +48,7 @@ public class AntClimberNodeEvaluator extends NodeEvaluator {
 	public void prepare(PathNavigationRegion level, Mob mob) {
 		super.prepare(level, mob);
 		this.passableCache.clear();
+		this.floorBarrierCache.clear();
 		this.surfaceMaskCache.clear();
 		this.ant = (mob instanceof AntEntity a) ? a : null;
 		this.entityWidth = 1;
@@ -57,6 +59,7 @@ public class AntClimberNodeEvaluator extends NodeEvaluator {
 	@Override
 	public void done() {
 		this.passableCache.clear();
+		this.floorBarrierCache.clear();
 		this.surfaceMaskCache.clear();
 		this.ant = null;
 		super.done();
@@ -116,16 +119,25 @@ public class AntClimberNodeEvaluator extends NodeEvaluator {
 			return count;
 		}
 
-		// Track cardinal passability for clean corner-safe diagonal checks
+		// Track cardinal passability for clean corner-safe diagonal checks.
+		// Vertical transitions through a cell's bottom floor barrier (e.g. a 1..4 layer AntDomeLayerBlock
+		// sitting above an open AntEntranceBlock!) are physically blocked and must NEVER be traversed!
+		boolean curHasBottomBarrier = hasFloorBarrier(cx, cy, cz);
 		boolean passN = isPassable(cx, cy, cz - 1);
 		boolean passS = isPassable(cx, cy, cz + 1);
 		boolean passW = isPassable(cx - 1, cy, cz);
 		boolean passE = isPassable(cx + 1, cy, cz);
-		boolean passUp = isPassable(cx, cy + 1, cz);
-		boolean passDown = isPassable(cx, cy - 1, cz);
+		boolean passUp = isPassable(cx, cy + 1, cz) && !hasFloorBarrier(cx, cy + 1, cz);
+		boolean passDown = !curHasBottomBarrier && isPassable(cx, cy - 1, cz);
 
 		// 1. Orthogonal 6-direction surface-continuous steps
 		for (Direction dir : Direction.values()) {
+			if (dir == Direction.UP && !passUp) {
+				continue;
+			}
+			if (dir == Direction.DOWN && !passDown) {
+				continue;
+			}
 			int nx = cx + dir.getStepX();
 			int ny = cy + dir.getStepY();
 			int nz = cz + dir.getStepZ();
@@ -163,7 +175,7 @@ public class AntClimberNodeEvaluator extends NodeEvaluator {
 			}
 
 			// 2b. Wrap DOWN over the outer edge of a floor onto the vertical wall OR lower sloped floor below!
-			if (AntClimbHelper.hasSurface(curMask, Direction.DOWN) && passH) {
+			if (AntClimbHelper.hasSurface(curMask, Direction.DOWN) && passH && !hasFloorBarrier(cx + hx, cy, cz + hz)) {
 				int tx = cx + hx;
 				int ty = cy - 1;
 				int tz = cz + hz;
@@ -191,7 +203,7 @@ public class AntClimberNodeEvaluator extends NodeEvaluator {
 
 			// 2d. Wrap UP from a ceiling around an overhang edge onto a vertical wall!
 			// Current touches ceiling (`UP`) -> `current.relative(h)` is clear -> `current.relative(h).above()` has wall `h.opposite()`
-			if (AntClimbHelper.hasSurface(curMask, Direction.UP) && passH) {
+			if (AntClimbHelper.hasSurface(curMask, Direction.UP) && passH && !hasFloorBarrier(cx + hx, cy + 1, cz + hz)) {
 				int tx = cx + hx;
 				int ty = cy + 1;
 				int tz = cz + hz;
@@ -272,6 +284,9 @@ public class AntClimberNodeEvaluator extends NodeEvaluator {
 
 	@Nullable
 	private Node tryFindDropTarget(int cx, int cy, int cz) {
+		if (hasFloorBarrier(cx, cy, cz)) {
+			return null;
+		}
 		for (int dy = 1; dy <= MAX_SAFE_DROP; dy++) {
 			int ny = cy - dy;
 			if (!isPassable(cx, ny, cz)) {
@@ -286,6 +301,9 @@ public class AntClimberNodeEvaluator extends NodeEvaluator {
 				node.type = PathType.WALKABLE;
 				node.costMalus = Math.max(node.costMalus, DROP_MALUS);
 				return node;
+			}
+			if (hasFloorBarrier(cx, ny, cz)) {
+				return null;
 			}
 		}
 		return null;
@@ -322,6 +340,19 @@ public class AntClimberNodeEvaluator extends NodeEvaluator {
 			return WALL_MALUS;
 		}
 		return CEILING_MALUS;
+	}
+
+	private boolean hasFloorBarrier(int x, int y, int z) {
+		long key = BlockPos.asLong(x, y, z);
+		byte cached = this.floorBarrierCache.getOrDefault(key, (byte) -1);
+		if (cached != -1) {
+			return cached == PASSABLE_YES;
+		}
+		CollisionGetter level = this.currentContext.level();
+		this.scratchPos.set(x, y, z);
+		boolean barrier = AntClimbHelper.hasBottomFloorBarrier(level, this.scratchPos, this.ant);
+		this.floorBarrierCache.put(key, barrier ? PASSABLE_YES : PASSABLE_NO);
+		return barrier;
 	}
 
 	private boolean isPassable(int x, int y, int z) {

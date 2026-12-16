@@ -72,6 +72,25 @@ public final class AntClimbHelper {
 	}
 
 	/**
+	 * True if {@code pos} is a passable cell that itself contains a solid floor layer at its bottom
+	 * (such as a 1..4 layer {@link AntDomeLayerBlock}, bottom slab, or chamber pile).
+	 * Ants can walk ON TOP of this block inside {@code pos}, but CANNOT phase vertically DOWN through
+	 * its floor into {@code pos.below()} or UP from {@code pos.below()} through its underside!
+	 */
+	public static boolean hasBottomFloorBarrier(CollisionGetter level, BlockPos pos, @Nullable AntEntity ant) {
+		BlockState state = level.getBlockState(pos);
+		if (state.isAir() || isHazardous(state)) {
+			return false;
+		}
+		if (state.getBlock() instanceof AntEntranceBlock && state.getValue(AntEntranceBlock.OPEN)) {
+			return false;
+		}
+		CollisionContext ctx = ant != null ? CollisionContext.of(ant) : CollisionContext.empty();
+		VoxelShape shape = state.getCollisionShape(level, pos, ctx);
+		return !shape.isEmpty() && shape.min(Direction.Axis.Y) <= 0.05;
+	}
+
+	/**
 	 * True if an ant can pass through (occupy) the 1x1x1 cell at {@code pos}.
 	 */
 	public static boolean isPassableCell(CollisionGetter level, BlockPos pos, @Nullable AntEntity ant) {

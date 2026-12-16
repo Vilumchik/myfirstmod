@@ -105,7 +105,8 @@ public class AntStrollGoal extends Goal {
 		if (underground && ant.getCaste() != AntCaste.QUEEN && random.nextFloat() < 0.35f) {
 			BlockPos hubTarget = pickColonyPatrolTarget(level, random);
 			if (hubTarget != null && hubTarget.distSqr(origin) >= 6.0) {
-				Path p = ant.getNavigation().createPath(hubTarget, 1);
+				int accuracy = level.getBlockState(hubTarget).is(ModBlocks.ANT_ENTRANCE) ? 0 : 1;
+				Path p = ant.getNavigation().createPath(hubTarget, accuracy);
 				if (p != null && p.canReach()) {
 					return p;
 				}

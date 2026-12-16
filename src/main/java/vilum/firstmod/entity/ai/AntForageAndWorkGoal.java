@@ -329,7 +329,7 @@ public class AntForageAndWorkGoal extends Goal {
 			return false;
 		}
 
-		// Stage 1: Try routing to the nearest reachable open burrow entrance
+		// Stage 1: Try routing strictly INSIDE the nearest reachable open burrow entrance (accuracy=0 prevents stopping on its roof!)
 		BlockPos bestEntrance = null;
 		Path bestEntPath = null;
 		double bestDist = Double.MAX_VALUE;
@@ -338,12 +338,14 @@ public class AntForageAndWorkGoal extends Goal {
 			if (!state.is(ModBlocks.ANT_ENTRANCE) || !state.getValue(AntEntranceBlock.OPEN)) {
 				continue;
 			}
-			double d = ant.blockPosition().distSqr(ent);
-			if (d <= 2.25) {
+			// Only skip if ant is actually inside the doorway at the same elevation, NOT perched on its roof!
+			boolean alreadyInDoorway = Math.abs(ant.getY() - ent.getY()) < 0.65 && ant.blockPosition().distSqr(ent) <= 1.5;
+			if (alreadyInDoorway) {
 				continue;
 			}
+			double d = ant.blockPosition().distSqr(ent);
 			if (d < bestDist) {
-				Path p = ant.getNavigation().createPath(ent, 1);
+				Path p = ant.getNavigation().createPath(ent, 0);
 				if (p != null && p.canReach()) {
 					bestDist = d;
 					bestEntrance = ent;

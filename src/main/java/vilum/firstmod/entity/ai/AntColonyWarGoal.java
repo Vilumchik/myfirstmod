@@ -164,9 +164,13 @@ public class AntColonyWarGoal extends Goal {
 				if (!st.is(ModBlocks.ANT_ENTRANCE) || !st.getValue(AntEntranceBlock.OPEN)) {
 					continue;
 				}
+				boolean alreadyInDoorway = Math.abs(ant.getY() - ent.getY()) < 0.65 && ant.blockPosition().distSqr(ent) <= 1.5;
+				if (alreadyInDoorway) {
+					continue;
+				}
 				double d = ant.blockPosition().distSqr(ent);
-				if (d > 2.25 && d < bestDist) {
-					Path p = ant.getNavigation().createPath(ent, 1);
+				if (d < bestDist) {
+					Path p = ant.getNavigation().createPath(ent, 0);
 					if (p != null && p.canReach()) {
 						bestDist = d;
 						bestEnt = ent;
