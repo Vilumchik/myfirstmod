@@ -61,6 +61,12 @@ public class ColonyManager extends SavedData {
 
 	public void removeColony(@Nullable UUID id) {
 		if (id != null && this.colonies.remove(id) != null) {
+			// Clear any war declarations targeting this removed colony
+			for (ColonyData other : this.colonies.values()) {
+				if (id.equals(other.getWarTargetColonyId())) {
+					other.setWarTargetColonyId(null);
+				}
+			}
 			setDirty();
 		}
 	}

@@ -6,6 +6,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import vilum.firstmod.worldgen.AntHillSize;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -20,6 +21,10 @@ public class ColonyData {
 	private UUID ownerUuid;
 	private BlockPos homePos;
 	private boolean formicarium;
+	private AntHillSize hillSize = AntHillSize.MEDIUM;
+	private int moundHealth = AntHillSize.MEDIUM.maxMoundHealth();
+	@Nullable
+	private UUID warTargetColonyId;
 
 	private int queenCount;
 	private int workerCount;
@@ -105,6 +110,102 @@ public class ColonyData {
 
 	public boolean isFormicarium() {
 		return formicarium;
+	}
+
+	public AntHillSize getHillSize() {
+		return this.hillSize;
+	}
+
+	public void setHillSize(AntHillSize size) {
+		this.hillSize = size;
+		this.moundHealth = Math.min(Math.max(1, this.moundHealth), size.maxMoundHealth());
+	}
+
+	public void initializeHillSize(AntHillSize size) {
+		this.hillSize = size;
+		this.moundHealth = size.maxMoundHealth();
+	}
+
+	/**
+	 * Invisible territorial control radius around an outdoor anthill (scales with anthill size).
+	 * Indoor formicariums do not claim outdoor territory.
+	 */
+	public int getTerritoryRadius() {
+		return this.formicarium ? 0 : this.hillSize.territoryRadius();
+	}
+
+	public boolean isInsideTerritory(BlockPos pos) {
+		if (this.formicarium || this.homePos == null) {
+			return false;
+		}
+		int r = getTerritoryRadius();
+		long dx = (long) pos.getX() - this.homePos.getX();
+		long dz = (long) pos.getZ() - this.homePos.getZ();
+		long dy = Math.abs((long) pos.getY() - this.homePos.getY());
+		return dy <= 20 && (dx * dx + dz * dz) <= (long) r * r;
+	}
+
+	public boolean overlapsTerritory(ColonyData other) {
+		if (other == null || other == this || this.id.equals(other.id)) {
+			return false;
+		}
+		if (this.formicarium || other.formicarium) {
+			return false;
+		}
+		// Two outdoor colonies owned by the exact same player stay allied
+		if (this.ownerUuid != null && this.ownerUuid.equals(other.ownerUuid)) {
+			return false;
+		}
+		int combinedR = this.getTerritoryRadius() + other.getTerritoryRadius();
+		long dx = (long) this.homePos.getX() - other.homePos.getX();
+		long dz = (long) this.homePos.getZ() - other.homePos.getZ();
+		long dy = Math.abs((long) this.homePos.getY() - other.homePos.getY());
+		return dy <= 32 && (dx * dx + dz * dz) <= (long) combinedR * combinedR;
+	}
+
+	public int getMaxMoundHealth() {
+		return this.hillSize.maxMoundHealth();
+	}
+
+	public int getMoundHealth() {
+		return this.moundHealth;
+	}
+
+	public void setMoundHealth(int health) {
+		this.moundHealth = Math.max(0, Math.min(getMaxMoundHealth(), health));
+	}
+
+	public boolean damageMound(int amount) {
+		this.moundHealth = Math.max(0, this.moundHealth - Math.max(1, amount));
+		return this.moundHealth <= 0;
+	}
+
+	public void repairMound(int amount) {
+		if (this.moundHealth < getMaxMoundHealth()) {
+			this.moundHealth = Math.min(getMaxMoundHealth(), this.moundHealth + Math.max(1, amount));
+		}
+	}
+
+	public int getMoundHealthPercent() {
+		int max = Math.max(1, getMaxMoundHealth());
+		return (int) Math.round((this.moundHealth * 100.0) / max);
+	}
+
+	@Nullable
+	public UUID getWarTargetColonyId() {
+		return this.warTargetColonyId;
+	}
+
+	public void setWarTargetColonyId(@Nullable UUID targetId) {
+		this.warTargetColonyId = targetId;
+	}
+
+	public boolean isAtWar() {
+		return !this.formicarium && this.warTargetColonyId != null;
+	}
+
+	public boolean isAtWarWith(@Nullable UUID otherColonyId) {
+		return !this.formicarium && this.warTargetColonyId != null && this.warTargetColonyId.equals(otherColonyId);
 	}
 
 	public int getQueenCount() {
@@ -367,6 +468,11 @@ public class ColonyData {
 		}
 		tag.putLong("HomePos", this.homePos.asLong());
 		tag.putBoolean("Formicarium", this.formicarium);
+		tag.putString("HillSize", this.hillSize.id());
+		tag.putInt("MoundHealth", this.moundHealth);
+		if (this.warTargetColonyId != null) {
+			tag.putUUID("WarTarget", this.warTargetColonyId);
+		}
 		tag.putInt("QueenCount", this.queenCount);
 		tag.putInt("WorkerCount", this.workerCount);
 		tag.putInt("SoldierCount", this.soldierCount);
@@ -412,6 +518,13 @@ public class ColonyData {
 		boolean formicarium = tag.getBoolean("Formicarium");
 
 		ColonyData data = new ColonyData(id, species, loyalty, owner, homePos, formicarium);
+		data.hillSize = tag.contains("HillSize", Tag.TAG_STRING)
+				? AntHillSize.byId(tag.getString("HillSize"))
+				: AntHillSize.MEDIUM;
+		data.moundHealth = tag.contains("MoundHealth")
+				? Math.max(0, Math.min(data.hillSize.maxMoundHealth(), tag.getInt("MoundHealth")))
+				: data.hillSize.maxMoundHealth();
+		data.warTargetColonyId = tag.hasUUID("WarTarget") ? tag.getUUID("WarTarget") : null;
 		data.queenCount = tag.getInt("QueenCount");
 		data.workerCount = tag.getInt("WorkerCount");
 		data.soldierCount = tag.getInt("SoldierCount");

@@ -22,6 +22,7 @@ import vilum.firstmod.colony.AntSpecies;
 import vilum.firstmod.colony.ColonyData;
 import vilum.firstmod.colony.ColonyLoyalty;
 import vilum.firstmod.colony.ColonyManager;
+import vilum.firstmod.colony.ColonyWarManager;
 import vilum.firstmod.entity.AntEntity;
 import vilum.firstmod.registry.ModBlockEntities;
 import vilum.firstmod.registry.ModBlocks;
@@ -108,11 +109,15 @@ public class AntMoundBlockEntity extends BlockEntity {
 		if (this.colonyId != null) {
 			ColonyData existing = manager.getColony(this.colonyId);
 			if (existing != null) {
+				if (existing.getHillSize() != this.hillSize) {
+					existing.setHillSize(this.hillSize);
+				}
 				return existing;
 			}
 		}
 		AntSpecies species = getBlockState().getBlock() instanceof AntMoundBlock mound ? mound.getSpecies() : AntSpecies.HARVESTER;
 		ColonyData created = manager.createColony(species, this.pendingLoyalty, this.pendingOwner, this.worldPosition, false);
+		created.initializeHillSize(this.hillSize);
 		created.setQueenChamber(this.savedQueenChamber != null ? this.savedQueenChamber : this.worldPosition.offset(0, -12, 0));
 		created.setNurseryChamber(this.savedNurseryChamber != null ? this.savedNurseryChamber : this.worldPosition.offset(2, -4, 0));
 		created.setFoodChamber(this.savedFoodChamber != null ? this.savedFoodChamber : this.worldPosition.offset(-2, -4, 0));
@@ -152,16 +157,26 @@ public class AntMoundBlockEntity extends BlockEntity {
 		}
 		colony.incrementAge(20);
 
-		// 1. Microclimate day/night entrance ventilation (open during day, sealed at night to keep warmth!)
+		// 1. Microclimate day/night entrance ventilation (open during day OR active colony war; sealed at calm night!)
 		if (be.tickCounter % 40 == 0 && !be.entrancePositions.isEmpty()) {
 			long dayTime = serverLevel.getDayTime() % 24000L;
-			boolean shouldBeOpen = dayTime < 12600L || dayTime >= 23400L;
+			boolean shouldBeOpen = colony.isAtWar() || dayTime < 12600L || dayTime >= 23400L;
 			for (BlockPos entPos : be.entrancePositions) {
 				BlockState entState = serverLevel.getBlockState(entPos);
 				if (entState.is(ModBlocks.ANT_ENTRANCE) && entState.getValue(AntEntranceBlock.OPEN) != shouldBeOpen) {
 					serverLevel.setBlock(entPos, entState.setValue(AntEntranceBlock.OPEN, shouldBeOpen), Block.UPDATE_ALL);
 				}
 			}
+		}
+
+		// 1b. Invisible territory patrol & overlapping-territory colony war manager (every 2 seconds)
+		if (be.tickCounter % 40 == 0) {
+			ColonyWarManager.tickTerritoryAndWar(serverLevel, colony);
+		}
+
+		// 1c. During war, rally up to 2 underground soldiers up to an open surface burrow entrance every 8 seconds
+		if (be.tickCounter % 160 == 0 && colony.isAtWar()) {
+			be.rallyUndergroundWarriorsToSurface(serverLevel, colony);
 		}
 
 		// 2. Wild proximity defense: player within 1 block of dome or any entrance triggers colony defense!
@@ -243,7 +258,8 @@ public class AntMoundBlockEntity extends BlockEntity {
 	}
 
 	private void tickColonyLifecycle(ServerLevel level, ColonyData colony) {
-		List<AntEntity> livingAnts = level.getEntitiesOfClass(AntEntity.class, new AABB(this.worldPosition).inflate(36.0),
+		double censusRadius = colony.isAtWar() ? 72.0 : Math.max(36.0, colony.getTerritoryRadius() + 12.0);
+		List<AntEntity> livingAnts = level.getEntitiesOfClass(AntEntity.class, new AABB(this.worldPosition).inflate(censusRadius),
 				a -> colony.getId().equals(a.getColonyId()) && a.isAlive());
 
 		int workers = 0;
@@ -278,12 +294,33 @@ public class AntMoundBlockEntity extends BlockEntity {
 		}
 
 		int maxCap = (colony.getSpecies() == AntSpecies.PHARAOH ? 14 : 10) + this.hillSize.tiers() * 5;
-		if (colony.getPupae() > 0 && (workers + soldiers) < maxCap && level.random.nextFloat() < 0.5f) {
+		boolean atWar = colony.isAtWar();
+		if (colony.getPupae() > 0 && (workers + soldiers) < maxCap && level.random.nextFloat() < (atWar ? 0.7f : 0.5f)) {
 			colony.setPupae(colony.getPupae() - 1);
-			AntCaste hatchCaste = (level.random.nextFloat() < 0.28f) ? AntCaste.SOLDIER : AntCaste.WORKER;
-			BlockPos nursery = colony.getNurseryChamber() != null ? colony.getNurseryChamber() : this.worldPosition.above();
-			spawnAnt(level, colony, hatchCaste, nursery);
+			float soldierChance = atWar ? 0.58f : 0.28f;
+			AntCaste hatchCaste = (level.random.nextFloat() < soldierChance) ? AntCaste.SOLDIER : AntCaste.WORKER;
+			BlockPos spawnPos = atWar && !this.entrancePositions.isEmpty()
+					? this.entrancePositions.get(level.random.nextInt(this.entrancePositions.size()))
+					: (colony.getNurseryChamber() != null ? colony.getNurseryChamber() : this.worldPosition.above());
+			spawnAnt(level, colony, hatchCaste, spawnPos);
 			colony.setTrashLevel(colony.getTrashLevel() + 1);
+		} else if (atWar && colony.getFoodStored() >= 14 && (workers + soldiers) < maxCap && soldiers < (maxCap / 2) + 2) {
+			// Wartime mobilization: spend stored food to reinforce surface soldiers until food runs low
+			colony.addFood(-12);
+			BlockPos spawnPos = !this.entrancePositions.isEmpty()
+					? this.entrancePositions.get(level.random.nextInt(this.entrancePositions.size()))
+					: this.worldPosition.above();
+			spawnAnt(level, colony, AntCaste.SOLDIER, spawnPos);
+		}
+
+		// Slowly repair damaged mound during peacetime if workers & food are present
+		if (!atWar && colony.getMoundHealth() < colony.getMaxMoundHealth() && workers > 0 && colony.getFoodStored() >= 6) {
+			colony.repairMound(4);
+			colony.addFood(-2);
+			if (colony.getMoundHealth() >= colony.getMaxMoundHealth()) {
+				int breakerId = Math.abs(colony.getId().hashCode()) | 0x40000000;
+				level.destroyBlockProgress(breakerId, this.worldPosition, -1);
+			}
 		}
 
 		if (colony.getNurseryChamber() != null) {
@@ -299,6 +336,27 @@ public class AntMoundBlockEntity extends BlockEntity {
 
 		colony.pruneExpiredHostility(level.getGameTime());
 		ColonyManager.get(level).setDirty();
+	}
+
+	private void rallyUndergroundWarriorsToSurface(ServerLevel level, ColonyData colony) {
+		List<AntEntity> underground = level.getEntitiesOfClass(AntEntity.class, new AABB(this.worldPosition).inflate(24.0, 28.0, 24.0),
+				a -> a.isAlive()
+						&& colony.getId().equals(a.getColonyId())
+						&& a.getTarget() == null
+						&& a.getY() < this.worldPosition.getY() - 2.5
+						&& (a.getCaste() == AntCaste.SOLDIER
+							|| (a.getCaste() == AntCaste.WORKER && a.getRole() == AntEntity.ROLE_FORAGER)));
+		int rallied = 0;
+		for (AntEntity fighter : underground) {
+			if (rallied >= 2) {
+				break;
+			}
+			BlockPos exit = !this.entrancePositions.isEmpty()
+					? this.entrancePositions.get(level.random.nextInt(this.entrancePositions.size()))
+					: this.worldPosition.above();
+			fighter.moveTo(exit.getX() + 0.5, exit.getY() + 0.15, exit.getZ() + 0.5, level.random.nextFloat() * 360f, 0f);
+			rallied++;
+		}
 	}
 
 	private void spawnAnt(ServerLevel level, ColonyData colony, AntCaste caste, BlockPos pos) {

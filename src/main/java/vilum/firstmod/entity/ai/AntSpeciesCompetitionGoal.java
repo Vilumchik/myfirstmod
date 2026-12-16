@@ -1,16 +1,23 @@
 package vilum.firstmod.entity.ai;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import vilum.firstmod.colony.AntCaste;
+import vilum.firstmod.colony.ColonyData;
 import vilum.firstmod.colony.ColonyLoyalty;
-import vilum.firstmod.colony.SquadMode;
+import vilum.firstmod.colony.ColonyWarManager;
 import vilum.firstmod.entity.AntEntity;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 /**
- * Inter-species & inter-colony competition: ants from different colonies/species fight over territory & food.
+ * Territorial defense & inter-colony war targeting:
+ * - Outdoor colony ants at PEACE kill any foreign ant that enters their invisible territory radius.
+ * - Outdoor colony ants at WAR aggressively hunt rival colony ants anywhere in combat range (as well as territorial intruders).
+ * - Unowned standalone ants keep basic close-range species rivalry.
+ * - Formicarium squads stay loyal to player orders and ignore wild territorial disputes.
  */
 public class AntSpeciesCompetitionGoal extends TargetGoal {
 	private final AntEntity ant;
@@ -35,16 +42,43 @@ public class AntSpeciesCompetitionGoal extends TargetGoal {
 			this.scanCooldown--;
 			return false;
 		}
-		this.scanCooldown = 25;
+		this.scanCooldown = 16;
 
-		double range = ant.getCaste() == AntCaste.SOLDIER ? 9.0 : 5.5;
-		List<AntEntity> others = ant.level().getEntitiesOfClass(AntEntity.class, ant.getBoundingBox().inflate(range),
+		if (!(ant.level() instanceof ServerLevel serverLevel)) {
+			return false;
+		}
+
+		ColonyData colony = ant.getColony(serverLevel);
+		boolean isSoldier = ant.getCaste() == AntCaste.SOLDIER;
+
+		if (colony != null && !colony.isFormicarium()) {
+			boolean atWar = colony.isAtWar();
+			UUID warTargetId = colony.getWarTargetColonyId();
+			double range = atWar ? (isSoldier ? 18.0 : 12.0) : (isSoldier ? 14.0 : 8.0);
+
+			List<AntEntity> candidates = serverLevel.getEntitiesOfClass(AntEntity.class, ant.getBoundingBox().inflate(range),
+					other -> other != ant
+							&& ColonyWarManager.isForeignIntruder(colony, other)
+							&& (colony.isInsideTerritory(other.blockPosition())
+								|| (atWar && warTargetId != null && warTargetId.equals(other.getColonyId()))));
+
+			if (candidates.isEmpty()) {
+				return false;
+			}
+			// Prioritize closer threats; during war prioritize rival soldiers
+			candidates.sort(Comparator.comparingDouble(ant::distanceToSqr));
+			this.rival = candidates.get(0);
+			return true;
+		}
+
+		// Standalone unowned ant (e.g., from spawn egg): small personal rivalry radius against different species
+		double range = isSoldier ? 7.0 : 5.0;
+		List<AntEntity> others = serverLevel.getEntitiesOfClass(AntEntity.class, ant.getBoundingBox().inflate(range),
 				other -> other != ant
 						&& other.isAlive()
 						&& !ant.isSameColony(other)
 						&& other.getCaste() != AntCaste.ALATE_MALE
 						&& other.getCaste() != AntCaste.ALATE_PRINCESS
-						// Don't let two formicarium squads owned by the same player kill each other
 						&& !(ant.getOwnerUuid() != null && ant.getOwnerUuid().equals(other.getOwnerUuid())));
 
 		if (others.isEmpty()) {
@@ -63,6 +97,23 @@ public class AntSpeciesCompetitionGoal extends TargetGoal {
 
 	@Override
 	public boolean canContinueToUse() {
-		return this.rival != null && this.rival.isAlive() && ant.distanceToSqr(this.rival) < 144.0;
+		if (this.rival == null || !this.rival.isAlive()) {
+			return false;
+		}
+		if (!(ant.level() instanceof ServerLevel serverLevel)) {
+			return false;
+		}
+		ColonyData colony = ant.getColony(serverLevel);
+		if (colony != null && !colony.isFormicarium()) {
+			if (colony.isAtWarWith(this.rival.getColonyId())) {
+				return ant.distanceToSqr(this.rival) < 576.0; // 24 blocks chase during active war
+			}
+			// In peacetime, guard our invisible territory (with a small 4-block chase grace beyond border)
+			int graceR = colony.getTerritoryRadius() + 4;
+			long dx = (long) this.rival.blockPosition().getX() - colony.getHomePos().getX();
+			long dz = (long) this.rival.blockPosition().getZ() - colony.getHomePos().getZ();
+			return (dx * dx + dz * dz) <= (long) graceR * graceR && ant.distanceToSqr(this.rival) < 256.0;
+		}
+		return ant.distanceToSqr(this.rival) < 144.0;
 	}
 }

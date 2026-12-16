@@ -119,15 +119,28 @@ public class AntMoundBlock extends BaseEntityBlock {
 		if (!level.isClientSide && level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof AntMoundBlockEntity moundBe) {
 			ColonyData colony = moundBe.getOrCreateColony(serverLevel);
 			if (colony != null) {
-				player.displayClientMessage(
-						Component.translatable("message.insects.anthill_status",
-								Component.translatable(colony.getSpecies().translationKey()),
-								moundBe.getRoomCount(),
-								Component.translatable(colony.getLoyalty().translationKey()),
-								colony.getFoodStored(),
-								colony.getEggs() + colony.getLarvae() + colony.getPupae()),
-						true
-				);
+				if (colony.isAtWar()) {
+					player.displayClientMessage(
+							Component.translatable("message.insects.anthill_status_war",
+									Component.translatable(colony.getSpecies().translationKey()),
+									colony.getMoundHealthPercent(),
+									colony.getTerritoryRadius(),
+									colony.getSoldierCount(),
+									colony.getFoodStored()),
+							true
+					);
+				} else {
+					player.displayClientMessage(
+							Component.translatable("message.insects.anthill_status",
+									Component.translatable(colony.getSpecies().translationKey()),
+									moundBe.getRoomCount(),
+									colony.getTerritoryRadius(),
+									Component.translatable(colony.getLoyalty().translationKey()),
+									colony.getFoodStored(),
+									colony.getEggs() + colony.getLarvae() + colony.getPupae()),
+							true
+					);
+				}
 			}
 			return InteractionResult.SUCCESS;
 		}

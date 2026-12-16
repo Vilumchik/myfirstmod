@@ -43,6 +43,7 @@ import vilum.firstmod.colony.ColonyLoyalty;
 import vilum.firstmod.colony.ColonyManager;
 import vilum.firstmod.colony.SquadMode;
 import vilum.firstmod.entity.ai.AntColonyDefenseGoal;
+import vilum.firstmod.entity.ai.AntColonyWarGoal;
 import vilum.firstmod.entity.ai.AntForageAndWorkGoal;
 import vilum.firstmod.entity.ai.AntNuptialFlightGoal;
 import vilum.firstmod.entity.ai.AntSpeciesCompetitionGoal;
@@ -94,11 +95,11 @@ public class AntEntity extends PathfinderMob {
 
 	public static AttributeSupplier.Builder createAttributes() {
 		return Mob.createMobAttributes()
-				.add(Attributes.MAX_HEALTH, 6.0)
+				.add(Attributes.MAX_HEALTH, 3.0)
 				.add(Attributes.MOVEMENT_SPEED, 0.28)
-				.add(Attributes.ATTACK_DAMAGE, 2.0)
+				.add(Attributes.ATTACK_DAMAGE, 0.75)
 				.add(Attributes.FOLLOW_RANGE, 32.0)
-				.add(Attributes.ARMOR, 1.0);
+				.add(Attributes.ARMOR, 0.0);
 	}
 
 	@Override
@@ -119,12 +120,13 @@ public class AntEntity extends PathfinderMob {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(1, new AntNuptialFlightGoal(this));
 		this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.25, true));
-		this.goalSelector.addGoal(3, new AntSquadCombatGoal(this));
-		this.goalSelector.addGoal(4, new AntSquadGatherGoal(this));
-		this.goalSelector.addGoal(5, new AntForageAndWorkGoal(this));
-		this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.85));
-		this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0f));
-		this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+		this.goalSelector.addGoal(3, new AntColonyWarGoal(this));
+		this.goalSelector.addGoal(4, new AntSquadCombatGoal(this));
+		this.goalSelector.addGoal(5, new AntSquadGatherGoal(this));
+		this.goalSelector.addGoal(6, new AntForageAndWorkGoal(this));
+		this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.85));
+		this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 6.0f));
+		this.goalSelector.addGoal(9, new RandomLookAroundGoal(this));
 
 		this.targetSelector.addGoal(1, new AntSquadCombatTargetGoal(this));
 		this.targetSelector.addGoal(2, new AntColonyDefenseGoal(this));
@@ -164,16 +166,17 @@ public class AntEntity extends PathfinderMob {
 		AntCaste caste = getCaste();
 
 		double speedMult = species == AntSpecies.PHARAOH ? 1.18 : (species == AntSpecies.LEAFCUTTER ? 1.04 : 1.0);
-		double hpMult = species == AntSpecies.PHARAOH ? 0.80 : (species == AntSpecies.LEAFCUTTER ? 1.15 : 1.05);
-		double dmgMult = species == AntSpecies.LEAFCUTTER ? 1.25 : (species == AntSpecies.PHARAOH ? 0.85 : 1.10);
+		double hpMult = species == AntSpecies.PHARAOH ? 0.85 : (species == AntSpecies.LEAFCUTTER ? 1.15 : 1.0);
+		double dmgMult = species == AntSpecies.LEAFCUTTER ? 1.15 : (species == AntSpecies.PHARAOH ? 0.85 : 1.0);
 
 		AttributeInstance maxHp = getAttribute(Attributes.MAX_HEALTH);
 		if (maxHp != null) {
-			maxHp.setBaseValue(Math.max(3.0, Math.round(caste.maxHealth() * hpMult)));
+			double scaledHp = Math.round(caste.maxHealth() * hpMult * 2.0) / 2.0;
+			maxHp.setBaseValue(Math.max(2.0, scaledHp));
 		}
 		AttributeInstance dmg = getAttribute(Attributes.ATTACK_DAMAGE);
 		if (dmg != null) {
-			dmg.setBaseValue(Math.max(1.0, caste.attackDamage() * dmgMult));
+			dmg.setBaseValue(Math.max(0.5, caste.attackDamage() * dmgMult));
 		}
 		AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
 		if (speed != null) {
@@ -181,7 +184,7 @@ public class AntEntity extends PathfinderMob {
 		}
 		AttributeInstance armor = getAttribute(Attributes.ARMOR);
 		if (armor != null) {
-			armor.setBaseValue(caste == AntCaste.SOLDIER ? 4.0 : (caste == AntCaste.QUEEN ? 3.0 : 1.0));
+			armor.setBaseValue(caste == AntCaste.SOLDIER ? 2.0 : (caste == AntCaste.QUEEN ? 1.0 : 0.0));
 		}
 		refreshDimensions();
 	}
