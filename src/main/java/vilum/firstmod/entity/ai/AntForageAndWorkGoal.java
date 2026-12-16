@@ -18,6 +18,8 @@ import vilum.firstmod.colony.ColonyLoyalty;
 import vilum.firstmod.colony.ColonyManager;
 import vilum.firstmod.entity.AntEntity;
 import vilum.firstmod.block.AntBroodBlock;
+import vilum.firstmod.block.AntEntranceBlock;
+import vilum.firstmod.block.entity.AntMoundBlockEntity;
 import vilum.firstmod.registry.ModBlocks;
 
 import java.util.EnumSet;
@@ -89,7 +91,7 @@ public class AntForageAndWorkGoal extends Goal {
 				ant.setCarryingItem(ItemStack.EMPTY);
 				this.cooldown = 40;
 			} else if (ant.getNavigation().isDone()) {
-				ant.getNavigation().moveTo(dropoff.getX() + 0.5, dropoff.getY() + 0.5, dropoff.getZ() + 0.5, 1.0);
+				moveToWithEntranceFallback(serverLevel, home, dropoff.getX() + 0.5, dropoff.getY() + 0.5, dropoff.getZ() + 0.5, 1.0);
 			}
 			return;
 		}
@@ -168,7 +170,9 @@ public class AntForageAndWorkGoal extends Goal {
 				return;
 			}
 			if (ant.getNavigation().isDone()) {
-				ant.getNavigation().moveTo(this.targetItem, 1.05);
+				if (!ant.getNavigation().moveTo(this.targetItem, 1.05)) {
+					routeViaOpenEntrance(level, home, 1.05);
+				}
 			}
 			return;
 		}
@@ -193,7 +197,7 @@ public class AntForageAndWorkGoal extends Goal {
 					}
 					this.targetBlock = null;
 				} else if (ant.getNavigation().isDone()) {
-					ant.getNavigation().moveTo(this.targetBlock.getX() + 0.5, this.targetBlock.getY(), this.targetBlock.getZ() + 0.5, 1.0);
+					moveToWithEntranceFallback(level, home, this.targetBlock.getX() + 0.5, this.targetBlock.getY(), this.targetBlock.getZ() + 0.5, 1.0);
 				}
 				return;
 			}
@@ -211,7 +215,7 @@ public class AntForageAndWorkGoal extends Goal {
 					ant.setCarryingItem(new ItemStack(Items.WHEAT_SEEDS));
 					this.targetBlock = null;
 				} else if (ant.getNavigation().isDone()) {
-					ant.getNavigation().moveTo(this.targetBlock.getX() + 0.5, this.targetBlock.getY(), this.targetBlock.getZ() + 0.5, 1.0);
+					moveToWithEntranceFallback(level, home, this.targetBlock.getX() + 0.5, this.targetBlock.getY(), this.targetBlock.getZ() + 0.5, 1.0);
 				}
 				return;
 			}
@@ -222,6 +226,34 @@ public class AntForageAndWorkGoal extends Goal {
 			ant.getNavigation().moveTo(home.getX() + 0.5, home.getY() + 0.5, home.getZ() + 0.5, 1.0);
 		}
 		this.cooldown = 40;
+	}
+
+	private void moveToWithEntranceFallback(ServerLevel level, BlockPos home, double x, double y, double z, double speed) {
+		if (!ant.getNavigation().moveTo(x, y, z, speed)) {
+			routeViaOpenEntrance(level, home, speed);
+		}
+	}
+
+	private void routeViaOpenEntrance(ServerLevel level, BlockPos home, double speed) {
+		if (!(level.getBlockEntity(home) instanceof AntMoundBlockEntity moundBe)) {
+			return;
+		}
+		List<BlockPos> entrances = moundBe.getEntrancePositions();
+		BlockPos best = null;
+		double bestDist = Double.MAX_VALUE;
+		for (BlockPos ent : entrances) {
+			BlockState state = level.getBlockState(ent);
+			if (state.is(ModBlocks.ANT_ENTRANCE) && state.getValue(AntEntranceBlock.OPEN)) {
+				double d = ant.blockPosition().distSqr(ent);
+				if (d > 2.25 && d < bestDist) {
+					bestDist = d;
+					best = ent;
+				}
+			}
+		}
+		if (best != null) {
+			ant.getNavigation().moveTo(best.getX() + 0.5, best.getY() + 0.1, best.getZ() + 0.5, speed);
+		}
 	}
 
 	private BlockPos findNearbyBlock(ServerLevel level, BlockPos center, int radius, java.util.function.Predicate<BlockState> predicate) {

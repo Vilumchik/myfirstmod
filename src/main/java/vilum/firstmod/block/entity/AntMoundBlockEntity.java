@@ -103,6 +103,10 @@ public class AntMoundBlockEntity extends BlockEntity {
 		return this.colonyId;
 	}
 
+	public List<BlockPos> getEntrancePositions() {
+		return List.copyOf(this.entrancePositions);
+	}
+
 	@Nullable
 	public ColonyData getOrCreateColony(ServerLevel level) {
 		ColonyManager manager = ColonyManager.get(level);

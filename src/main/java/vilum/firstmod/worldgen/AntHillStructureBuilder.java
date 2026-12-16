@@ -334,6 +334,10 @@ public class AntHillStructureBuilder {
 					nextX = curX + Integer.compare(startX, curX);
 					nextZ = curZ + Integer.compare(startZ, curZ);
 				}
+				// Prevent sealed diagonal corner pinches when both X and Z step back toward shaft axis
+				if (nextX != curX && nextZ != curZ) {
+					airCells.add(new BlockPos(nextX, curY, curZ));
+				}
 
 				airCells.add(new BlockPos(nextX, curY, nextZ));
 				curX = nextX;
