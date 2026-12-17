@@ -21,12 +21,23 @@ import java.util.UUID;
  * Manages realistic ant nuptial flights (сезон льоту) in STAGGERED WAVES:
  * - Winged princesses & males emerge gradually (1-2 every 4-6 seconds over ~1 minute)
  *   so the player sees a lively continuous swarm in the sky instead of all mating in 2 seconds!
- * - Survival Trigger #1: Right after rain clears during warm daytime (dayTime 1000..11500).
- * - Survival Trigger #2: Periodic warm-weather cycle every ~2 in-game days (48000 ticks) for dry biomes.
+ * - Survival Trigger #1 (non-dry biomes): ONLY right after rain clears during warm daytime (dayTime 1000..11500).
+ * - Survival Trigger #2 (dry biomes without precipitation, e.g. desert/badlands/savanna):
+ *   ONLY once every 4 in-game days (96000 ticks) during warm daytime.
  * - Manual Trigger (/antflight): Immediately starts staggered nuptial flights at all wild anthills within 128 blocks.
  * Mated wild queens NEVER auto-spawn new anthills without player intervention.
  */
 public class NuptialFlightManager {
+	private static final long RAIN_FLIGHT_GLOBAL_COOLDOWN = 6000L;
+	private static final long RAIN_FLIGHT_COLONY_COOLDOWN = 12000L;
+	private static final long DRY_BIOME_FLIGHT_INTERVAL = 96000L; // 4 in-game days (4 * 24000 ticks)
+
+	private enum FlightTrigger {
+		AFTER_RAIN,
+		DRY_BIOME_CYCLE,
+		FORCED
+	}
+
 	public record FlightResult(int coloniesTriggered, int totalScheduledAlates) {
 	}
 
@@ -46,7 +57,9 @@ public class NuptialFlightManager {
 
 	private static class LevelWeatherState {
 		boolean wasRaining = false;
-		int ticksSinceLastFlight = 0;
+		long ticksSinceLastRainFlight = RAIN_FLIGHT_GLOBAL_COOLDOWN;
+		long ticksSinceLastDryFlight = 0L;
+		int dryCheckThrottle = 0;
 		final List<ActiveColonyFlight> activeFlights = new ArrayList<>();
 	}
 
@@ -61,15 +74,28 @@ public class NuptialFlightManager {
 		long dayTime = level.getDayTime() % 24000L;
 		boolean warmDaytime = dayTime >= 1000L && dayTime <= 11500L;
 
-		// Survival trigger #1: right after rain stops during warm daytime!
-		if (state.wasRaining && !rainingNow && warmDaytime && state.activeFlights.isEmpty() && state.ticksSinceLastFlight > 6000) {
-			scheduleFlights(level, state, false);
+		state.ticksSinceLastRainFlight++;
+		state.ticksSinceLastDryFlight++;
+
+		// Survival trigger #1 (all non-dry biomes): ONLY right after rain stops during warm daytime!
+		if (state.wasRaining && !rainingNow && warmDaytime && state.ticksSinceLastRainFlight >= RAIN_FLIGHT_GLOBAL_COOLDOWN) {
+			FlightResult res = scheduleFlights(level, state, FlightTrigger.AFTER_RAIN);
+			if (res.coloniesTriggered() > 0) {
+				state.ticksSinceLastRainFlight = 0L;
+			}
 		}
 
-		// Survival trigger #2: periodic seasonal flight in dry biomes every ~2 in-game days
-		state.ticksSinceLastFlight++;
-		if (!rainingNow && warmDaytime && state.activeFlights.isEmpty() && state.ticksSinceLastFlight >= 48000) {
-			scheduleFlights(level, state, false);
+		// Survival trigger #2 (dry biomes only, e.g. desert/badlands/savanna): once every 4 in-game days!
+		if (!rainingNow && warmDaytime && state.ticksSinceLastDryFlight >= DRY_BIOME_FLIGHT_INTERVAL) {
+			if (state.dryCheckThrottle <= 0) {
+				state.dryCheckThrottle = 100;
+				FlightResult res = scheduleFlights(level, state, FlightTrigger.DRY_BIOME_CYCLE);
+				if (res.coloniesTriggered() > 0) {
+					state.ticksSinceLastDryFlight = 0L;
+				}
+			} else {
+				state.dryCheckThrottle--;
+			}
 		}
 		state.wasRaining = rainingNow;
 
@@ -81,10 +107,11 @@ public class NuptialFlightManager {
 
 	public static FlightResult startNuptialFlightForced(ServerLevel level) {
 		LevelWeatherState state = STATES.computeIfAbsent(level.dimension(), k -> new LevelWeatherState());
-		return scheduleFlights(level, state, true);
+		return scheduleFlights(level, state, FlightTrigger.FORCED);
 	}
 
-	private static FlightResult scheduleFlights(ServerLevel level, LevelWeatherState state, boolean forced) {
+	private static FlightResult scheduleFlights(ServerLevel level, LevelWeatherState state, FlightTrigger trigger) {
+		boolean forced = (trigger == FlightTrigger.FORCED);
 		ColonyManager manager = ColonyManager.get(level);
 		long gameTime = level.getGameTime();
 		int coloniesTriggered = 0;
@@ -99,12 +126,28 @@ public class NuptialFlightManager {
 			if (!forced && (colony.getQueenCount() <= 0 || colony.getFoodStored() < 30)) {
 				continue;
 			}
-			if (!forced && colony.getLastNuptialFlightTick() >= 0L && (gameTime - colony.getLastNuptialFlightTick()) < 12000L) {
-				continue;
-			}
 			BlockPos home = colony.getHomePos();
 			if (!level.isLoaded(home)) {
 				continue;
+			}
+
+			// Enforce strict biome separation for natural triggers:
+			// - Dry biomes (no precipitation: desert, badlands, savanna) -> ONLY 4-day dry cycle
+			// - All other biomes (precipitation exists) -> ONLY after rain
+			if (!forced) {
+				boolean isDryBiome = !level.getBiome(home).value().hasPrecipitation();
+				if (trigger == FlightTrigger.AFTER_RAIN && isDryBiome) {
+					continue;
+				}
+				if (trigger == FlightTrigger.DRY_BIOME_CYCLE && !isDryBiome) {
+					continue;
+				}
+				long requiredCooldown = (trigger == FlightTrigger.DRY_BIOME_CYCLE)
+						? DRY_BIOME_FLIGHT_INTERVAL
+						: RAIN_FLIGHT_COLONY_COOLDOWN;
+				if (colony.getLastNuptialFlightTick() >= 0L && (gameTime - colony.getLastNuptialFlightTick()) < requiredCooldown) {
+					continue;
+				}
 			}
 			ServerPlayer nearbyPlayer = null;
 			for (ServerPlayer player : level.players()) {
@@ -146,7 +189,6 @@ public class NuptialFlightManager {
 		}
 
 		if (coloniesTriggered > 0) {
-			state.ticksSinceLastFlight = 0;
 			// Immediately spawn wave 1 so the player sees ants lifting off right away!
 			tickActiveWaves(level, state);
 		}
