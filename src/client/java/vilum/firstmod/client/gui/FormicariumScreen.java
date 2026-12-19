@@ -112,9 +112,9 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 		// Player inventory label
 		graphics.drawString(this.font, this.playerInventoryTitle, 8, this.inventoryLabelY, 0xFF404040, false);
 
-		// Right side bay tiny labels above Food & Filter slots
-		graphics.drawString(this.font, Component.translatable("gui.insects.slot_food"), 121, 26, 0xFF3A3028, false);
-		graphics.drawString(this.font, Component.translatable("gui.insects.slot_filter"), 143, 26, 0xFF3A3028, false);
+		// Right side bay compact centered labels above Food (center x=130) & Filter (center x=153) slots
+		drawScaledCentered(graphics, Component.translatable("gui.insects.slot_food"), 130, 27, 0.75f, 0xFF3A3028);
+		drawScaledCentered(graphics, Component.translatable("gui.insects.slot_filter"), 153, 27, 0.75f, 0xFF3A3028);
 
 		if (!this.menu.hasColony()) {
 			graphics.drawString(this.font, Component.translatable("gui.insects.empty_line1"), 12, 26, 0xFFFFCC80, false);
@@ -207,5 +207,14 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 					List.of(Component.translatable("gui.insects.tip_slot_filter")),
 					mouseX, mouseY);
 		}
+	}
+
+	private void drawScaledCentered(GuiGraphics graphics, Component text, int centerX, int y, float scale, int color) {
+		int w = this.font.width(text);
+		graphics.pose().pushPose();
+		graphics.pose().translate(centerX - (w * scale) / 2.0f, y, 0);
+		graphics.pose().scale(scale, scale, 1.0f);
+		graphics.drawString(this.font, text, 0, 0, color, false);
+		graphics.pose().popPose();
 	}
 }
