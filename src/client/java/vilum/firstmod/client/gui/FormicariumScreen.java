@@ -15,6 +15,7 @@ import vilum.firstmod.menu.FormicariumMenu;
 import vilum.firstmod.network.FormicariumActionPayload;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> {
 	private static final ResourceLocation GUI_TEXTURE =
@@ -34,32 +35,40 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 		int y = this.topPos;
 
 		// Dispatch Gather Squad (Workers only)
-		this.addRenderableWidget(Button.builder(Component.translatable("gui.insects.btn_gather"), btn ->
-						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_DISPATCH_GATHER)))
-				.bounds(x + 7, y + 100, 48, 18)
-				.tooltip(Tooltip.create(Component.translatable("gui.insects.tip_gather")))
-				.build());
+		this.addRenderableWidget(new FormicariumButton(
+				x + 7, y + 100, 48, 18,
+				Component.translatable("gui.insects.btn_gather"),
+				btn -> ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_DISPATCH_GATHER)),
+				ButtonTheme.GATHER,
+				() -> this.menu.hasColony() && this.menu.getSquadMode() == SquadMode.GATHER,
+				Component.translatable("gui.insects.tip_gather")));
 
 		// Dispatch Combat Squad (Soldiers only)
-		this.addRenderableWidget(Button.builder(Component.translatable("gui.insects.btn_combat"), btn ->
-						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_DISPATCH_COMBAT)))
-				.bounds(x + 57, y + 100, 48, 18)
-				.tooltip(Tooltip.create(Component.translatable("gui.insects.tip_combat")))
-				.build());
+		this.addRenderableWidget(new FormicariumButton(
+				x + 57, y + 100, 48, 18,
+				Component.translatable("gui.insects.btn_combat"),
+				btn -> ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_DISPATCH_COMBAT)),
+				ButtonTheme.COMBAT,
+				() -> this.menu.hasColony() && this.menu.getSquadMode() == SquadMode.COMBAT,
+				Component.translatable("gui.insects.tip_combat")));
 
 		// Recall Squad
-		this.addRenderableWidget(Button.builder(Component.translatable("gui.insects.btn_recall"), btn ->
-						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_RECALL)))
-				.bounds(x + 107, y + 100, 44, 18)
-				.tooltip(Tooltip.create(Component.translatable("gui.insects.tip_recall")))
-				.build());
+		this.addRenderableWidget(new FormicariumButton(
+				x + 107, y + 100, 44, 18,
+				Component.translatable("gui.insects.btn_recall"),
+				btn -> ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_RECALL)),
+				ButtonTheme.RECALL,
+				() -> false,
+				Component.translatable("gui.insects.tip_recall")));
 
 		// Clear Work Zone button
-		this.addRenderableWidget(Button.builder(Component.literal("✕"), btn ->
-						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_CLEAR_ZONE)))
-				.bounds(x + 153, y + 100, 16, 18)
-				.tooltip(Tooltip.create(Component.translatable("gui.insects.tip_clear_zone")))
-				.build());
+		this.addRenderableWidget(new FormicariumButton(
+				x + 153, y + 100, 16, 18,
+				Component.literal("✕"),
+				btn -> ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_CLEAR_ZONE)),
+				ButtonTheme.DANGER,
+				() -> false,
+				Component.translatable("gui.insects.tip_clear_zone")));
 	}
 
 	@Override
@@ -216,5 +225,106 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 		graphics.pose().scale(scale, scale, 1.0f);
 		graphics.drawString(this.font, text, 0, 0, color, false);
 		graphics.pose().popPose();
+	}
+
+	private enum ButtonTheme {
+		GATHER(0xFF4CA64C, 0xFF3A6E3E, 0xFF5FA360, 0xFF284D2B),
+		COMBAT(0xFFD46A55, 0xFF7D3B32, 0xFFB85E50, 0xFF54251F),
+		RECALL(0xFF68A8C9, 0xFF3E6178, 0xFF628FAD, 0xFF2A4252),
+		DANGER(0xFFC96857, 0xFF7D3A34, 0xFFB55D55, 0xFF542420);
+
+		final int accentColor;
+		final int activeFill;
+		final int activeLight;
+		final int activeShadow;
+
+		ButtonTheme(int accentColor, int activeFill, int activeLight, int activeShadow) {
+			this.accentColor = accentColor;
+			this.activeFill = activeFill;
+			this.activeLight = activeLight;
+			this.activeShadow = activeShadow;
+		}
+	}
+
+	private class FormicariumButton extends Button {
+		private final ButtonTheme theme;
+		private final BooleanSupplier activeSupplier;
+
+		FormicariumButton(int x, int y, int width, int height, Component message, OnPress onPress,
+						  ButtonTheme theme, BooleanSupplier activeSupplier, Component tooltip) {
+			super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
+			this.theme = theme;
+			this.activeSupplier = activeSupplier;
+			this.setTooltip(Tooltip.create(tooltip));
+		}
+
+		@Override
+		protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+			int bx = this.getX();
+			int by = this.getY();
+			int bw = this.width;
+			int bh = this.height;
+			boolean hovered = this.isHoveredOrFocused();
+			boolean isModeActive = this.activeSupplier.getAsBoolean();
+
+			int border;
+			int fill;
+			int light;
+			int shadow;
+			int textColor;
+
+			if (isModeActive) {
+				border = hovered ? 0xFFF2E6D0 : 0xFF2B333A;
+				fill = this.theme.activeFill;
+				light = this.theme.activeLight;
+				shadow = this.theme.activeShadow;
+				textColor = 0xFFFFF8EB;
+			} else if (hovered) {
+				border = 0xFFE6DAC6;
+				if (this.theme == ButtonTheme.DANGER) {
+					fill = 0xFF823F38;
+					light = 0xFFB5665E;
+					shadow = 0xFF572722;
+				} else {
+					fill = 0xFF556E80;
+					light = 0xFF7D9CB2;
+					shadow = 0xFF394B59;
+				}
+				textColor = 0xFFFFFFFF;
+			} else {
+				// Cohesive acrylic slate-blue button matching the Formicarium frame (no #000000!)
+				border = 0xFF2D3842;
+				fill = 0xFF425666;
+				light = 0xFF607B90;
+				shadow = 0xFF2E3D49;
+				textColor = 0xFFEBE4D8;
+			}
+
+			// 1px notched-corner rounded border
+			graphics.fill(bx + 1, by, bx + bw - 1, by + 1, border);
+			graphics.fill(bx + 1, by + bh - 1, bx + bw - 1, by + bh, border);
+			graphics.fill(bx, by + 1, bx + 1, by + bh - 1, border);
+			graphics.fill(bx + bw - 1, by + 1, bx + bw, by + bh - 1, border);
+
+			// Main interior fill
+			graphics.fill(bx + 1, by + 1, bx + bw - 1, by + bh - 1, fill);
+
+			// Crisp vanilla-style 1px top/left highlight & bottom/right shadow bevel
+			graphics.fill(bx + 1, by + 1, bx + bw - 2, by + 2, light);
+			graphics.fill(bx + 1, by + 1, bx + 2, by + bh - 2, light);
+			graphics.fill(bx + 2, by + bh - 2, bx + bw - 1, by + bh - 1, shadow);
+			graphics.fill(bx + bw - 2, by + 2, bx + bw - 1, by + bh - 1, shadow);
+
+			// Thematic 2px colored accent bar on bottom-inner edge for quick visual identity
+			if (this.theme != ButtonTheme.DANGER && !isModeActive) {
+				graphics.fill(bx + 3, by + bh - 3, bx + bw - 3, by + bh - 2, this.theme.accentColor);
+			}
+
+			// Centered label with subtle shadow
+			int tw = FormicariumScreen.this.font.width(this.getMessage());
+			int tx = bx + (bw - tw) / 2;
+			int ty = by + (bh - 8) / 2;
+			graphics.drawString(FormicariumScreen.this.font, this.getMessage(), tx, ty, textColor, true);
+		}
 	}
 }
