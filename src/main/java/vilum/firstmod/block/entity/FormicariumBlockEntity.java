@@ -82,6 +82,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 	private SquadMode squadMode = SquadMode.IDLE;
 	private boolean gatherActive = false;
 	private boolean combatActive = false;
+	@Nullable
+	private UUID combatDispatcherUuid;
 	private boolean hasWorkZone = false;
 	private int workZoneSizeX = 0;
 	private int workZoneSizeZ = 0;
@@ -377,21 +379,43 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		return this.combatActive;
 	}
 
+	public boolean isCombatDispatchedBy(UUID playerUuid) {
+		if (!this.combatActive) {
+			return false;
+		}
+		if (this.combatDispatcherUuid != null) {
+			return this.combatDispatcherUuid.equals(playerUuid);
+		}
+		return this.ownerUuid != null && this.ownerUuid.equals(playerUuid);
+	}
+
 	private boolean hasOtherActiveCombatSquad(ServerLevel level, Player player, ColonyData selfColony) {
+		UUID playerUuid = player.getUUID();
+
+		// 1. Check all live deployed combat ants owned by this player from any OTHER formicarium colony
+		List<? extends AntEntity> liveOtherCombat = level.getEntities(ModEntities.ANT,
+				a -> a.isAlive()
+						&& a.getLoyalty() == ColonyLoyalty.FORMICARIUM
+						&& a.getSquadMode() == SquadMode.COMBAT
+						&& playerUuid.equals(a.getOwnerUuid())
+						&& (a.getColonyId() == null || !a.getColonyId().equals(selfColony.getId())));
+		if (!liveOtherCombat.isEmpty()) {
+			return true;
+		}
+
+		// 2. Also check all other formicarium colonies (covers unloaded chunks!)
 		for (ColonyData other : ColonyManager.get(level).getAllColonies()) {
 			if (!other.isFormicarium() || other.getId().equals(selfColony.getId())) {
-				continue;
-			}
-			if (other.getOwnerUuid() == null || !other.getOwnerUuid().equals(player.getUUID())) {
 				continue;
 			}
 			BlockPos otherPos = other.getHomePos();
 			if (otherPos != null && level.isLoaded(otherPos)
 					&& level.getBlockEntity(otherPos) instanceof FormicariumBlockEntity otherBe) {
-				if (otherBe.isCombatActive()) {
+				if (otherBe.isCombatDispatchedBy(playerUuid)) {
 					return true;
 				}
-			} else if (other.getSquadMode() == SquadMode.COMBAT) {
+			} else if (other.getSquadMode() == SquadMode.COMBAT
+					&& other.getOwnerUuid() != null && other.getOwnerUuid().equals(playerUuid)) {
 				return true;
 			}
 		}
@@ -442,6 +466,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 				return;
 			}
 			this.combatActive = true;
+			this.combatDispatcherUuid = player.getUUID();
 		}
 
 		this.squadMode = this.combatActive ? SquadMode.COMBAT : (this.gatherActive ? SquadMode.GATHER : SquadMode.IDLE);
@@ -502,6 +527,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 			this.gatherActive = false;
 		} else if (targetMode == SquadMode.COMBAT) {
 			this.combatActive = false;
+			this.combatDispatcherUuid = null;
 		}
 		this.squadMode = this.combatActive ? SquadMode.COMBAT : (this.gatherActive ? SquadMode.GATHER : SquadMode.IDLE);
 		if (colony != null) {
@@ -546,6 +572,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 
 		this.gatherActive = false;
 		this.combatActive = false;
+		this.combatDispatcherUuid = null;
 		this.squadMode = SquadMode.IDLE;
 		if (colony != null) {
 			colony.setSquadMode(SquadMode.IDLE);
@@ -664,11 +691,13 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 				if (be.gatherActive != anyGather || be.combatActive != anyCombat) {
 					be.gatherActive = anyGather;
 					be.combatActive = anyCombat;
+					if (!anyCombat) be.combatDispatcherUuid = null;
 					be.syncToClients();
 				}
 			} else if (be.gatherActive || be.combatActive) {
 				be.gatherActive = false;
 				be.combatActive = false;
+				be.combatDispatcherUuid = null;
 				be.syncToClients();
 			}
 			be.getValidStorageChestPos(serverLevel);
@@ -878,6 +907,9 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		tag.putString("SquadMode", this.squadMode.id());
 		tag.putBoolean("GatherActive", this.gatherActive);
 		tag.putBoolean("CombatActive", this.combatActive);
+		if (this.combatDispatcherUuid != null) {
+			tag.putUUID("CombatDispatcher", this.combatDispatcherUuid);
+		}
 		tag.putBoolean("HasWorkZone", this.hasWorkZone);
 		tag.putInt("WorkZoneSizeX", this.workZoneSizeX);
 		tag.putInt("WorkZoneSizeZ", this.workZoneSizeZ);
@@ -914,6 +946,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		this.squadMode = SquadMode.byId(tag.getString("SquadMode"));
 		this.gatherActive = tag.getBoolean("GatherActive");
 		this.combatActive = tag.getBoolean("CombatActive");
+		this.combatDispatcherUuid = tag.hasUUID("CombatDispatcher") ? tag.getUUID("CombatDispatcher") : null;
 		this.hasWorkZone = tag.getBoolean("HasWorkZone");
 		this.workZoneSizeX = tag.getInt("WorkZoneSizeX");
 		this.workZoneSizeZ = tag.getInt("WorkZoneSizeZ");
