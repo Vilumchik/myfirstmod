@@ -110,9 +110,9 @@ public class TestTubeItem extends Item {
 		if (species != null) {
 			tooltip.add(Component.translatable("tooltip.insects.test_tube_filled",
 					Component.translatable(species.translationKey())).withStyle(ChatFormatting.GOLD));
-			tooltip.add(Component.translatable("tooltip.insects.test_tube_use").withStyle(ChatFormatting.GRAY));
+			TooltipHelper.addShiftDescription(tooltip, "tooltip.insects.test_tube_use");
 		} else {
-			tooltip.add(Component.translatable("tooltip.insects.test_tube_empty").withStyle(ChatFormatting.GRAY));
+			TooltipHelper.addShiftDescription(tooltip, "tooltip.insects.test_tube_empty");
 		}
 	}
 }

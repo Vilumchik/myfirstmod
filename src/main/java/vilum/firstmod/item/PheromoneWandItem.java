@@ -175,6 +175,6 @@ public class PheromoneWandItem extends Item {
 						.withStyle(ChatFormatting.YELLOW));
 			}
 		}
-		tooltip.add(Component.translatable("tooltip.insects.pheromone_wand").withStyle(ChatFormatting.GRAY));
+		TooltipHelper.addShiftDescription(tooltip, "tooltip.insects.pheromone_wand");
 	}
 }

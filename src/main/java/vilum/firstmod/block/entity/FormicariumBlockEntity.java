@@ -373,18 +373,50 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		dispatchSquad(level, player, mode);
 	}
 
+	public boolean isCombatActive() {
+		return this.combatActive;
+	}
+
+	private boolean hasOtherActiveCombatSquad(ServerLevel level, Player player, ColonyData selfColony) {
+		for (ColonyData other : ColonyManager.get(level).getAllColonies()) {
+			if (!other.isFormicarium() || other.getId().equals(selfColony.getId())) {
+				continue;
+			}
+			if (other.getOwnerUuid() == null || !other.getOwnerUuid().equals(player.getUUID())) {
+				continue;
+			}
+			BlockPos otherPos = other.getHomePos();
+			if (otherPos != null && level.isLoaded(otherPos)
+					&& level.getBlockEntity(otherPos) instanceof FormicariumBlockEntity otherBe) {
+				if (otherBe.isCombatActive()) {
+					return true;
+				}
+			} else if (other.getSquadMode() == SquadMode.COMBAT) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public void dispatchSquad(ServerLevel level, Player player, SquadMode mode) {
 		if (!this.hasColony) {
 			player.displayClientMessage(Component.translatable("message.insects.formicarium_empty"), true);
 			return;
 		}
-		// Only recall existing ants of this specific mode so Gather and Combat squads can run simultaneously!
-		recallSquadByMode(level, null, mode);
-
 		ColonyData colony = getColony(level);
 		if (colony == null) {
 			return;
 		}
+
+		// Prevent one player from dispatching combat ants from multiple Formicariums simultaneously
+		if (mode == SquadMode.COMBAT && hasOtherActiveCombatSquad(level, player, colony)) {
+			player.displayClientMessage(Component.translatable("message.insects.combat_already_active"), true);
+			return;
+		}
+
+		// Only recall existing ants of this specific mode so Gather and Combat squads can run simultaneously!
+		recallSquadByMode(level, null, mode);
+
 		updateFilterOnColony(colony);
 
 		int workersAvailable = colony.getWorkerCount();
@@ -393,8 +425,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		int deployWorkers;
 		int deploySoldiers;
 		if (mode == SquadMode.GATHER) {
-			// Gather squad: STRICTLY Workers only!
-			deployWorkers = Math.min(6, workersAvailable);
+			// Gather squad: STRICTLY Workers only (max 5)!
+			deployWorkers = Math.min(5, workersAvailable);
 			deploySoldiers = 0;
 			if (deployWorkers <= 0) {
 				player.displayClientMessage(Component.translatable("message.insects.no_workers_to_dispatch"), true);
@@ -402,8 +434,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 			}
 			this.gatherActive = true;
 		} else {
-			// Combat squad: STRICTLY Soldiers only!
-			deploySoldiers = Math.min(6, soldiersAvailable);
+			// Combat squad: STRICTLY Soldiers only (max 3)!
+			deploySoldiers = Math.min(3, soldiersAvailable);
 			deployWorkers = 0;
 			if (deploySoldiers <= 0) {
 				player.displayClientMessage(Component.translatable("message.insects.no_soldiers_to_dispatch"), true);

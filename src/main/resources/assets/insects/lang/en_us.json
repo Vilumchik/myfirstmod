@@ -47,6 +47,7 @@
   "item.insects.pharaoh_ant_spawn_egg": "Pharaoh Ant Spawn Egg",
   "item.insects.leafcutter_ant_spawn_egg": "Leafcutter Ant Spawn Egg",
 
+  "tooltip.insects.hold_shift": "Hold [Shift] for details",
   "tooltip.insects.ant_claws": "Hold in Mainhand or Offhand to climb walls",
   "tooltip.insects.ant_antibiotic_bottle": "Removes only negative effects while preserving positive buffs",
   "tooltip.insects.test_tube_empty": "Right-click a wingless fertilized queen after nuptial flight to catch her",
@@ -76,8 +77,8 @@
   "gui.insects.tip_slot_food": "Food Slot: Place seeds, meat, sugar, or leaves to feed the colony",
   "gui.insects.tip_slot_filter": "Gather Filter: Optional item sample for worker ants to target",
   "gui.insects.mode_both": "Gather+Combat",
-  "gui.insects.tip_gather": "Click to dispatch workers (max 6) into the linked chest; click again to recall them",
-  "gui.insects.tip_combat": "Click to dispatch soldiers (max 6) to guard you; click again to recall them",
+  "gui.insects.tip_gather": "Click to dispatch workers (max 5) into the linked chest; click again to recall them",
+  "gui.insects.tip_combat": "Click to dispatch soldiers (max 3) to guard you; click again to recall them",
   "gui.insects.tip_recall": "Recall all deployed ants back into the Formicarium",
   "gui.insects.tip_clear_zone": "Clear Work Zone",
 
@@ -111,6 +112,7 @@
   "message.insects.no_ants_to_dispatch": "Not enough ants inside the Formicarium to dispatch a squad!",
   "message.insects.no_workers_to_dispatch": "No worker ants available inside the Formicarium for gathering!",
   "message.insects.no_soldiers_to_dispatch": "No soldier ants available inside the Formicarium for combat!",
+  "message.insects.combat_already_active": "You already have a combat squad active from another Formicarium! Recall it first.",
   "message.insects.squad_dispatched": "Dispatched a squad of %s ants (%s)!",
   "message.insects.squad_recalled": "Recalled %s ants back to the Formicarium.",
   "message.insects.squad_target_set": "Combat squad (%s ants) targeting enemy!",
