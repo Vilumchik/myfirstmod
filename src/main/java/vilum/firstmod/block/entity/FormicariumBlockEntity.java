@@ -57,10 +57,10 @@ import java.util.UUID;
 public class FormicariumBlockEntity extends BlockEntity implements Container, ExtendedScreenHandlerFactory<BlockPos> {
 	public static final int SLOT_FOOD = 0;
 	public static final int SLOT_FILTER = 1;
-	public static final int SLOT_STORAGE_START = 2;
-	public static final int CONTAINER_SIZE = 11; // 1 food + 1 filter + 9 storage
+	public static final int CONTAINER_SIZE = 2; // 1 food + 1 filter (gathered items go into linked external chest!)
+	public static final int MAX_CHEST_RADIUS = 16;
 
-	public static final int DATA_COUNT = 15;
+	public static final int DATA_COUNT = 17;
 
 	private final NonNullList<ItemStack> items = NonNullList.withSize(CONTAINER_SIZE, ItemStack.EMPTY);
 
@@ -83,6 +83,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 	private boolean hasWorkZone = false;
 	private int workZoneSizeX = 0;
 	private int workZoneSizeZ = 0;
+	private boolean hasStorageChest = false;
+	private int storageChestDist = 0;
 
 	private final List<UUID> deployedAnts = new ArrayList<>();
 	private int tickCounter = 0;
@@ -106,6 +108,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 				case 12 -> hasWorkZone ? 1 : 0;
 				case 13 -> workZoneSizeX;
 				case 14 -> workZoneSizeZ;
+				case 15 -> hasStorageChest ? 1 : 0;
+				case 16 -> storageChestDist;
 				default -> 0;
 			};
 		}
@@ -128,6 +132,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 				case 12 -> hasWorkZone = value != 0;
 				case 13 -> workZoneSizeX = value;
 				case 14 -> workZoneSizeZ = value;
+				case 15 -> hasStorageChest = value != 0;
+				case 16 -> storageChestDist = value;
 				default -> { }
 			}
 		}
@@ -253,6 +259,68 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		}
 	}
 
+	public boolean setStorageChest(ServerLevel level, BlockPos chestPos, Player player) {
+		ColonyData colony = getColony(level);
+		if (colony == null) {
+			return false;
+		}
+		double distSq = this.worldPosition.distSqr(chestPos);
+		if (distSq > (double) (MAX_CHEST_RADIUS * MAX_CHEST_RADIUS)) {
+			player.displayClientMessage(Component.translatable("message.insects.chest_too_far", MAX_CHEST_RADIUS), true);
+			return false;
+		}
+		colony.setStorageChestPos(chestPos);
+		ColonyManager.get(level).setDirty();
+		syncFromColony(colony);
+		syncToClients();
+		level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+				chestPos.getX() + 0.5, chestPos.getY() + 1.0, chestPos.getZ() + 0.5,
+				12, 0.35, 0.3, 0.35, 0.02);
+		player.displayClientMessage(Component.translatable("message.insects.chest_bound",
+				chestPos.getX(), chestPos.getY(), chestPos.getZ(), (int) Math.round(Math.sqrt(distSq))), true);
+		return true;
+	}
+
+	@Nullable
+	public BlockPos getValidStorageChestPos(ServerLevel level) {
+		ColonyData colony = getColony(level);
+		if (colony == null || !colony.hasStorageChest()) {
+			return null;
+		}
+		BlockPos chestPos = colony.getStorageChestPos();
+		if (chestPos == null) {
+			return null;
+		}
+		if (this.worldPosition.distSqr(chestPos) > (double) (MAX_CHEST_RADIUS * MAX_CHEST_RADIUS)) {
+			colony.setStorageChestPos(null);
+			ColonyManager.get(level).setDirty();
+			syncFromColony(colony);
+			syncToClients();
+			return null;
+		}
+		if (resolveExternalContainer(level, chestPos) == null) {
+			colony.setStorageChestPos(null);
+			ColonyManager.get(level).setDirty();
+			syncFromColony(colony);
+			syncToClients();
+			return null;
+		}
+		return chestPos;
+	}
+
+	@Nullable
+	public static Container resolveExternalContainer(ServerLevel level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		if (state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock chestBlock) {
+			return net.minecraft.world.level.block.ChestBlock.getContainer(chestBlock, state, level, pos, true);
+		}
+		BlockEntity be = level.getBlockEntity(pos);
+		if (be instanceof Container c && !(be instanceof FormicariumBlockEntity)) {
+			return c;
+		}
+		return null;
+	}
+
 	public void highlightWorkZone(ServerLevel level) {
 		ColonyData colony = getColony(level);
 		if (colony == null || !colony.hasWorkZone()) {
@@ -350,9 +418,9 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 			UUID uuid = it.next();
 			Entity entity = level.getEntity(uuid);
 			if (entity instanceof AntEntity ant && ant.isAlive()) {
-				// Rescue any item the ant was carrying
+				// Rescue any item the ant was carrying into linked chest (or drop if no chest / full)
 				if (!ant.getCarryingItem().isEmpty()) {
-					ItemStack rem = depositGatheredItem(ant.getCarryingItem());
+					ItemStack rem = depositGatheredItem(level, ant.getCarryingItem());
 					if (!rem.isEmpty()) {
 						ant.spawnAtLocation(rem);
 					}
@@ -398,35 +466,45 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		this.deployedAnts.add(ant.getUUID());
 	}
 
-	public ItemStack depositGatheredItem(ItemStack incoming) {
+	public ItemStack depositGatheredItem(ServerLevel level, ItemStack incoming) {
 		if (incoming.isEmpty()) {
 			return ItemStack.EMPTY;
 		}
+		BlockPos chestPos = getValidStorageChestPos(level);
+		if (chestPos == null) {
+			return incoming;
+		}
+		Container target = resolveExternalContainer(level, chestPos);
+		if (target == null) {
+			return incoming;
+		}
 		ItemStack remaining = incoming.copy();
-		// First try stacking with existing items in storage slots 2..10
-		for (int slot = SLOT_STORAGE_START; slot < CONTAINER_SIZE; slot++) {
-			ItemStack existing = this.items.get(slot);
-			if (!existing.isEmpty() && ItemStack.isSameItemSameComponents(existing, remaining)) {
-				int canAdd = Math.min(remaining.getCount(), existing.getMaxStackSize() - existing.getCount());
+		int size = target.getContainerSize();
+		// First try stacking with existing items
+		for (int slot = 0; slot < size; slot++) {
+			ItemStack existing = target.getItem(slot);
+			if (!existing.isEmpty() && ItemStack.isSameItemSameComponents(existing, remaining)
+					&& target.canPlaceItem(slot, remaining)) {
+				int max = Math.min(target.getMaxStackSize(), existing.getMaxStackSize());
+				int canAdd = Math.min(remaining.getCount(), max - existing.getCount());
 				if (canAdd > 0) {
 					existing.grow(canAdd);
 					remaining.shrink(canAdd);
+					target.setChanged();
 					if (remaining.isEmpty()) {
-						setChanged();
 						return ItemStack.EMPTY;
 					}
 				}
 			}
 		}
-		// Next try empty storage slots
-		for (int slot = SLOT_STORAGE_START; slot < CONTAINER_SIZE; slot++) {
-			if (this.items.get(slot).isEmpty()) {
-				this.items.set(slot, remaining.copy());
-				setChanged();
+		// Next try empty slots
+		for (int slot = 0; slot < size; slot++) {
+			if (target.getItem(slot).isEmpty() && target.canPlaceItem(slot, remaining)) {
+				target.setItem(slot, remaining.copy());
+				target.setChanged();
 				return ItemStack.EMPTY;
 			}
 		}
-		setChanged();
 		return remaining;
 	}
 
@@ -457,12 +535,15 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 			}
 		}
 
-		// Clean dead/missing deployed ants from tracker
-		if (be.tickCounter % 40 == 0 && !be.deployedAnts.isEmpty()) {
-			be.deployedAnts.removeIf(uuid -> {
-				Entity e = serverLevel.getEntity(uuid);
-				return e != null && !e.isAlive();
-			});
+		// Clean dead/missing deployed ants from tracker & verify linked storage chest still exists
+		if (be.tickCounter % 40 == 0) {
+			if (!be.deployedAnts.isEmpty()) {
+				be.deployedAnts.removeIf(uuid -> {
+					Entity e = serverLevel.getEntity(uuid);
+					return e != null && !e.isAlive();
+				});
+			}
+			be.getValidStorageChestPos(serverLevel);
 		}
 
 		// Life cycle & antibiotic generation every 100 ticks (5 seconds)
@@ -493,9 +574,9 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 					} else {
 						colony.setWorkerCount(colony.getWorkerCount() + 1);
 					}
-					// Occasional shed exoskeleton (Chitin) appears in formicarium storage!
+					// Occasional shed exoskeleton (Chitin) goes into linked storage chest if available!
 					if (serverLevel.random.nextFloat() < 0.08f) {
-						be.depositGatheredItem(new ItemStack(ModItems.CHITIN, 1));
+						be.depositGatheredItem(serverLevel, new ItemStack(ModItems.CHITIN, 1));
 					}
 				}
 			}
@@ -539,6 +620,9 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		this.hasWorkZone = colony.hasWorkZone();
 		this.workZoneSizeX = colony.getWorkZoneSizeX();
 		this.workZoneSizeZ = colony.getWorkZoneSizeZ();
+		BlockPos chest = colony.getStorageChestPos();
+		this.hasStorageChest = chest != null;
+		this.storageChestDist = chest != null ? (int) Math.round(Math.sqrt(this.worldPosition.distSqr(chest))) : 0;
 		setChanged();
 	}
 
@@ -667,6 +751,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		tag.putBoolean("HasWorkZone", this.hasWorkZone);
 		tag.putInt("WorkZoneSizeX", this.workZoneSizeX);
 		tag.putInt("WorkZoneSizeZ", this.workZoneSizeZ);
+		tag.putBoolean("HasStorageChest", this.hasStorageChest);
+		tag.putInt("StorageChestDist", this.storageChestDist);
 
 		ListTag deployedList = new ListTag();
 		for (UUID uuid : this.deployedAnts) {
@@ -699,6 +785,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		this.hasWorkZone = tag.getBoolean("HasWorkZone");
 		this.workZoneSizeX = tag.getInt("WorkZoneSizeX");
 		this.workZoneSizeZ = tag.getInt("WorkZoneSizeZ");
+		this.hasStorageChest = tag.getBoolean("HasStorageChest");
+		this.storageChestDist = tag.getInt("StorageChestDist");
 
 		this.deployedAnts.clear();
 		ListTag deployedList = tag.getList("DeployedAnts", Tag.TAG_COMPOUND);
@@ -728,6 +816,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		tag.putBoolean("HasWorkZone", this.hasWorkZone);
 		tag.putInt("WorkZoneSizeX", this.workZoneSizeX);
 		tag.putInt("WorkZoneSizeZ", this.workZoneSizeZ);
+		tag.putBoolean("HasStorageChest", this.hasStorageChest);
+		tag.putInt("StorageChestDist", this.storageChestDist);
 		return tag;
 	}
 

@@ -35,35 +35,27 @@ public class FormicariumMenu extends AbstractContainerMenu {
 		this.data = data;
 		this.blockPos = pos;
 
-		// Slot 0: Food Input
-		this.addSlot(new Slot(container, FormicariumBlockEntity.SLOT_FOOD, 12, 66));
+		// Slot 0: Food Input (inside gypsum right bay)
+		this.addSlot(new Slot(container, FormicariumBlockEntity.SLOT_FOOD, 122, 36));
 
-		// Slot 1: Resource Gather Filter
-		this.addSlot(new Slot(container, FormicariumBlockEntity.SLOT_FILTER, 46, 66) {
+		// Slot 1: Resource Gather Filter (1 item sample)
+		this.addSlot(new Slot(container, FormicariumBlockEntity.SLOT_FILTER, 145, 36) {
 			@Override
 			public int getMaxStackSize() {
 				return 1;
 			}
 		});
 
-		// Slots 2..10: 3x3 Collected Resources & Shed Chitin Storage
-		for (int row = 0; row < 3; row++) {
-			for (int col = 0; col < 3; col++) {
-				int index = FormicariumBlockEntity.SLOT_STORAGE_START + row * 3 + col;
-				this.addSlot(new Slot(container, index, 114 + col * 18, 22 + row * 18));
-			}
-		}
-
 		// Player Inventory (3x9)
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
-				this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 126 + row * 18));
+				this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 132 + row * 18));
 			}
 		}
 
 		// Player Hotbar (1x9)
 		for (int col = 0; col < 9; col++) {
-			this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 184));
+			this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 190));
 		}
 
 		addDataSlots(data);
@@ -85,6 +77,16 @@ public class FormicariumMenu extends AbstractContainerMenu {
 	public boolean hasWorkZone() { return this.data.get(12) != 0; }
 	public int getWorkZoneSizeX() { return this.data.get(13); }
 	public int getWorkZoneSizeZ() { return this.data.get(14); }
+	public boolean hasStorageChest() { return this.data.get(15) != 0; }
+	public int getStorageChestDist() { return this.data.get(16); }
+
+	public boolean isFoodSlotEmpty() {
+		return this.slots.get(FormicariumBlockEntity.SLOT_FOOD).getItem().isEmpty();
+	}
+
+	public boolean isFilterSlotEmpty() {
+		return this.slots.get(FormicariumBlockEntity.SLOT_FILTER).getItem().isEmpty();
+	}
 
 	@Override
 	public boolean stillValid(Player player) {
@@ -103,7 +105,7 @@ public class FormicariumMenu extends AbstractContainerMenu {
 					return ItemStack.EMPTY;
 				}
 			} else {
-				// Shift-clicking from player inventory puts into Food slot first
+				// Shift-clicking from player inventory puts into Food slot first, then Filter slot
 				if (!this.moveItemStackTo(stack, FormicariumBlockEntity.SLOT_FOOD, FormicariumBlockEntity.SLOT_FOOD + 1, false)) {
 					if (!this.moveItemStackTo(stack, FormicariumBlockEntity.SLOT_FILTER, FormicariumBlockEntity.SLOT_FILTER + 1, false)) {
 						return ItemStack.EMPTY;

@@ -47,6 +47,8 @@ public class ColonyData {
 	private BlockPos workZoneMin;
 	@Nullable
 	private BlockPos workZoneMax;
+	@Nullable
+	private BlockPos storageChestPos;
 
 	@Nullable
 	private BlockPos queenChamber;
@@ -366,6 +368,19 @@ public class ColonyData {
 		this.workZoneMax = null;
 	}
 
+	@Nullable
+	public BlockPos getStorageChestPos() {
+		return this.storageChestPos;
+	}
+
+	public void setStorageChestPos(@Nullable BlockPos pos) {
+		this.storageChestPos = pos;
+	}
+
+	public boolean hasStorageChest() {
+		return this.storageChestPos != null;
+	}
+
 	public int getWorkZoneSizeX() {
 		return hasWorkZone() ? (this.workZoneMax.getX() - this.workZoneMin.getX() + 1) : 0;
 	}
@@ -493,6 +508,9 @@ public class ColonyData {
 			tag.putLong("WorkZoneMin", this.workZoneMin.asLong());
 			tag.putLong("WorkZoneMax", this.workZoneMax.asLong());
 		}
+		if (this.storageChestPos != null) {
+			tag.putLong("StorageChestPos", this.storageChestPos.asLong());
+		}
 		if (this.queenChamber != null) tag.putLong("QueenChamber", this.queenChamber.asLong());
 		if (this.nurseryChamber != null) tag.putLong("NurseryChamber", this.nurseryChamber.asLong());
 		if (this.foodChamber != null) tag.putLong("FoodChamber", this.foodChamber.asLong());
@@ -544,6 +562,9 @@ public class ColonyData {
 		if (tag.contains("WorkZoneMin") && tag.contains("WorkZoneMax")) {
 			data.workZoneMin = BlockPos.of(tag.getLong("WorkZoneMin"));
 			data.workZoneMax = BlockPos.of(tag.getLong("WorkZoneMax"));
+		}
+		if (tag.contains("StorageChestPos")) {
+			data.storageChestPos = BlockPos.of(tag.getLong("StorageChestPos"));
 		}
 		if (tag.contains("QueenChamber")) data.queenChamber = BlockPos.of(tag.getLong("QueenChamber"));
 		if (tag.contains("NurseryChamber")) data.nurseryChamber = BlockPos.of(tag.getLong("NurseryChamber"));

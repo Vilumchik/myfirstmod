@@ -39,6 +39,7 @@ public class AntSquadGatherGoal extends Goal {
 	private ItemEntity targetItem;
 	private BlockPos targetHarvestPos;
 	private int searchCooldown = 0;
+	private int depositCooldown = 0;
 
 	public AntSquadGatherGoal(AntEntity ant) {
 		this.ant = ant;
@@ -67,19 +68,37 @@ public class AntSquadGatherGoal extends Goal {
 			return;
 		}
 
-		// 1. Return carried item to Formicarium
+		// 1. Return carried item to linked storage chest (within 16 blocks of Formicarium)
 		if (!ant.getCarryingItem().isEmpty()) {
-			if (ant.blockPosition().distSqr(home) <= 4.5) {
-				if (serverLevel.getBlockEntity(home) instanceof FormicariumBlockEntity formicarium) {
-					ItemStack remainder = formicarium.depositGatheredItem(ant.getCarryingItem());
-					ant.setCarryingItem(remainder);
-					ant.playSound(SoundEvents.ITEM_PICKUP, 0.25f, 1.5f);
-				} else {
-					ant.spawnAtLocation(ant.getCarryingItem());
-					ant.setCarryingItem(ItemStack.EMPTY);
+			if (!(serverLevel.getBlockEntity(home) instanceof FormicariumBlockEntity formicarium)) {
+				ant.spawnAtLocation(ant.getCarryingItem());
+				ant.setCarryingItem(ItemStack.EMPTY);
+				return;
+			}
+			BlockPos chestPos = formicarium.getValidStorageChestPos(serverLevel);
+			if (chestPos != null) {
+				if (ant.blockPosition().distSqr(chestPos) <= 4.5) {
+					if (this.depositCooldown > 0) {
+						this.depositCooldown--;
+						return;
+					}
+					int beforeCount = ant.getCarryingItem().getCount();
+					ItemStack remainder = formicarium.depositGatheredItem(serverLevel, ant.getCarryingItem());
+					if (remainder.getCount() < beforeCount) {
+						ant.setCarryingItem(remainder);
+						ant.playSound(SoundEvents.ITEM_PICKUP, 0.25f, 1.5f);
+					} else {
+						// Chest is full — wait briefly before retrying
+						this.depositCooldown = 40;
+					}
+				} else if (ant.getNavigation().isDone()) {
+					ant.getNavigation().moveTo(chestPos.getX() + 0.5, chestPos.getY() + 0.5, chestPos.getZ() + 0.5, 1.25);
 				}
-			} else if (ant.getNavigation().isDone()) {
-				ant.getNavigation().moveTo(home.getX() + 0.5, home.getY() + 0.5, home.getZ() + 0.5, 1.25);
+			} else {
+				// No storage chest bound yet — wait near the Formicarium until player links one
+				if (ant.blockPosition().distSqr(home) > 6.25 && ant.getNavigation().isDone()) {
+					ant.getNavigation().moveTo(home.getX() + 0.5, home.getY() + 0.5, home.getZ() + 0.5, 1.15);
+				}
 			}
 			return;
 		}

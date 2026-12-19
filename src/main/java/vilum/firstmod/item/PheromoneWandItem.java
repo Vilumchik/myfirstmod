@@ -85,6 +85,16 @@ public class PheromoneWandItem extends Item {
 				return InteractionResult.FAIL;
 			}
 
+			// Clicking a chest/barrel/container binds it as the Formicarium's drop-off storage chest (max 16 blocks)!
+			if (FormicariumBlockEntity.resolveExternalContainer(serverLevel, clickedPos) != null) {
+				if (formicarium.setStorageChest(serverLevel, clickedPos, player)) {
+					serverLevel.playSound(null, clickedPos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 1.6f);
+				} else {
+					serverLevel.playSound(null, clickedPos, SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.7f, 1.0f);
+				}
+				return InteractionResult.SUCCESS;
+			}
+
 			BlockPos corner1 = stack.get(ModDataComponents.ZONE_CORNER_1);
 			if (corner1 == null) {
 				stack.set(ModDataComponents.ZONE_CORNER_1, clickedPos);

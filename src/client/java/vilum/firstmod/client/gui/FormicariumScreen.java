@@ -3,21 +3,28 @@ package vilum.firstmod.client.gui;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import vilum.firstmod.Mymod;
 import vilum.firstmod.colony.AntSpecies;
 import vilum.firstmod.colony.SquadMode;
 import vilum.firstmod.menu.FormicariumMenu;
 import vilum.firstmod.network.FormicariumActionPayload;
 
+import java.util.List;
+
 public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> {
+	private static final ResourceLocation GUI_TEXTURE =
+			ResourceLocation.fromNamespaceAndPath(Mymod.MOD_ID, "textures/gui/formicarium.png");
 
 	public FormicariumScreen(FormicariumMenu menu, Inventory playerInventory, Component title) {
 		super(menu, playerInventory, title);
 		this.imageWidth = 176;
-		this.imageHeight = 208;
-		this.inventoryLabelY = 114;
+		this.imageHeight = 214;
+		this.inventoryLabelY = 121;
 	}
 
 	@Override
@@ -29,25 +36,29 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 		// Dispatch Gather Squad (Workers only)
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.insects.btn_gather"), btn ->
 						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_DISPATCH_GATHER)))
-				.bounds(x + 8, y + 92, 46, 18)
+				.bounds(x + 7, y + 100, 48, 18)
+				.tooltip(Tooltip.create(Component.translatable("gui.insects.tip_gather")))
 				.build());
 
 		// Dispatch Combat Squad (Soldiers only)
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.insects.btn_combat"), btn ->
 						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_DISPATCH_COMBAT)))
-				.bounds(x + 56, y + 92, 46, 18)
+				.bounds(x + 57, y + 100, 48, 18)
+				.tooltip(Tooltip.create(Component.translatable("gui.insects.tip_combat")))
 				.build());
 
 		// Recall Squad
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.insects.btn_recall"), btn ->
 						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_RECALL)))
-				.bounds(x + 104, y + 92, 46, 18)
+				.bounds(x + 107, y + 100, 44, 18)
+				.tooltip(Tooltip.create(Component.translatable("gui.insects.tip_recall")))
 				.build());
 
 		// Clear Work Zone button
 		this.addRenderableWidget(Button.builder(Component.literal("✕"), btn ->
 						ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_CLEAR_ZONE)))
-				.bounds(x + 152, y + 92, 16, 18)
+				.bounds(x + 153, y + 100, 16, 18)
+				.tooltip(Tooltip.create(Component.translatable("gui.insects.tip_clear_zone")))
 				.build());
 	}
 
@@ -56,80 +67,108 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 		int x = this.leftPos;
 		int y = this.topPos;
 
-		graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xFFC6C6C6);
-		graphics.renderOutline(x, y, this.imageWidth, this.imageHeight, 0xFF373737);
-		graphics.fill(x + 2, y + 2, x + this.imageWidth - 2, y + 18, 0xFF4A3728);
+		// Main themed vanilla 1.21.1 Formicarium background
+		graphics.blit(GUI_TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
 
-		// Colony info & meters panel
-		graphics.fill(x + 8, y + 20, x + 106, y + 88, 0xFF2B221B);
-		graphics.renderOutline(x + 8, y + 20, 98, 68, 0xFF5A4636);
-
-		drawSlotBox(graphics, x + 11, y + 65);
-		drawSlotBox(graphics, x + 45, y + 65);
-		for (int row = 0; row < 3; row++) {
-			for (int col = 0; col < 3; col++) {
-				drawSlotBox(graphics, x + 113 + col * 18, y + 21 + row * 18);
-			}
+		// Embossed slot hint silhouettes when empty
+		if (this.menu.isFoodSlotEmpty()) {
+			graphics.blit(GUI_TEXTURE, x + 122, y + 36, 176, 36, 16, 16, 256, 256);
 		}
-		for (int row = 0; row < 3; row++) {
-			for (int col = 0; col < 9; col++) {
-				drawSlotBox(graphics, x + 7 + col * 18, y + 125 + row * 18);
-			}
-		}
-		for (int col = 0; col < 9; col++) {
-			drawSlotBox(graphics, x + 7 + col * 18, y + 183);
+		if (this.menu.isFilterSlotEmpty()) {
+			graphics.blit(GUI_TEXTURE, x + 145, y + 36, 194, 36, 16, 16, 256, 256);
 		}
 
+		// Progress bar icons (always shown inside observation chamber)
+		graphics.blit(GUI_TEXTURE, x + 11, y + 47, 176, 24, 9, 9, 256, 256); // Food leaf icon
+		graphics.blit(GUI_TEXTURE, x + 11, y + 58, 186, 24, 9, 9, 256, 256); // Antibiotic bottle icon
+
+		// Progress bar fills
 		if (this.menu.hasColony()) {
-			int foodWidth = Math.min(88, (this.menu.getFoodStored() * 88) / 1000);
-			graphics.fill(x + 12, y + 41, x + 100, y + 46, 0xFF1A1410);
-			graphics.fill(x + 12, y + 41, x + 12 + foodWidth, y + 46, 0xFF66BB6A);
+			int foodW = Math.min(86, (this.menu.getFoodStored() * 86) / 1000);
+			if (foodW > 0) {
+				graphics.blit(GUI_TEXTURE, x + 23, y + 49, 176, 0, foodW, 6, 256, 256);
+			}
 
-			int antiWidth = Math.min(88, (this.menu.getAntibioticCharge() * 88) / 100);
-			graphics.fill(x + 12, y + 49, x + 100, y + 54, 0xFF1A1410);
-			int antiColor = this.menu.getAntibioticCharge() >= 25 ? 0xFF29B6F6 : 0xFF4F6D7A;
-			graphics.fill(x + 12, y + 49, x + 12 + antiWidth, y + 54, antiColor);
+			int anti = this.menu.getAntibioticCharge();
+			int antiW = Math.min(86, (anti * 86) / 100);
+			if (antiW > 0) {
+				int barV = anti >= 25 ? 8 : 16;
+				graphics.blit(GUI_TEXTURE, x + 23, y + 60, 176, barV, antiW, 6, 256, 256);
+			}
 		}
-	}
 
-	private void drawSlotBox(GuiGraphics graphics, int x, int y) {
-		graphics.fill(x, y, x + 18, y + 18, 0xFF8B8B8B);
-		graphics.fill(x, y, x + 17, y + 1, 0xFF373737);
-		graphics.fill(x, y, x + 1, y + 17, 0xFF373737);
-		graphics.fill(x + 17, y + 1, x + 18, y + 18, 0xFFFFFFFF);
-		graphics.fill(x + 1, y + 17, x + 18, y + 18, 0xFFFFFFFF);
+		// Status strip icons (Chest & Work Zone)
+		int chestU = this.menu.hasStorageChest() ? 196 : 206;
+		graphics.blit(GUI_TEXTURE, x + 10, y + 85, chestU, 24, 9, 9, 256, 256);
+
+		int zoneU = this.menu.hasWorkZone() ? 216 : 226;
+		graphics.blit(GUI_TEXTURE, x + 92, y + 85, zoneU, 24, 9, 9, 256, 256);
 	}
 
 	@Override
 	protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-		graphics.drawString(this.font, this.title, 8, 6, 0xFFF5E6CA, false);
+		// Header title
+		graphics.drawString(this.font, this.title, 10, 8, 0xFFF4ECE0, false);
+		// Player inventory label
 		graphics.drawString(this.font, this.playerInventoryTitle, 8, this.inventoryLabelY, 0xFF404040, false);
 
+		// Right side bay tiny labels above Food & Filter slots
+		graphics.drawString(this.font, Component.translatable("gui.insects.slot_food"), 121, 26, 0xFF3A3028, false);
+		graphics.drawString(this.font, Component.translatable("gui.insects.slot_filter"), 143, 26, 0xFF3A3028, false);
+
 		if (!this.menu.hasColony()) {
-			graphics.drawString(this.font, Component.translatable("gui.insects.empty_line1"), 12, 24, 0xFFFFCC80, false);
-			graphics.drawString(this.font, Component.translatable("gui.insects.empty_line2"), 12, 34, 0xFFCCCCCC, false);
+			graphics.drawString(this.font, Component.translatable("gui.insects.empty_line1"), 12, 26, 0xFFFFCC80, false);
+			graphics.drawString(this.font, Component.translatable("gui.insects.empty_line2"), 12, 36, 0xFFD0C4B8, false);
 		} else {
 			AntSpecies sp = this.menu.getSpecies();
-			graphics.drawString(this.font, Component.translatable(sp.translationKey()), 12, 22, 0xFFFFE082, false);
-			String pop = "Q:" + this.menu.getQueenCount() + " W:" + this.menu.getWorkerCount() + " S:" + this.menu.getSoldierCount();
-			graphics.drawString(this.font, pop, 12, 31, 0xFFE0E0E0, false);
+			// Species name
+			graphics.drawString(this.font, Component.translatable(sp.translationKey()), 12, 26, 0xFFFFE082, false);
+			// Population: Q / W / S
+			String pop = "Q:" + this.menu.getQueenCount() + "  W:" + this.menu.getWorkerCount() + "  S:" + this.menu.getSoldierCount();
+			graphics.drawString(this.font, pop, 12, 37, 0xFFEAE2D8, false);
+			// Brood summary below bars
+			Component brood = Component.translatable("gui.insects.brood_short",
+					this.menu.getEggs(), this.menu.getLarvae(), this.menu.getPupae());
+			graphics.drawString(this.font, brood, 12, 68, 0xFFCDBBA6, false);
 
-			// Work Zone indicator line right above food/filter slots!
-			if (this.menu.hasWorkZone()) {
-				graphics.drawString(this.font,
-						Component.translatable("gui.insects.zone_active", this.menu.getWorkZoneSizeX(), this.menu.getWorkZoneSizeZ()),
-						12, 56, 0xFFA5D6A7, false);
-			} else {
-				graphics.drawString(this.font, Component.translatable("gui.insects.zone_default"), 12, 56, 0xFF9E9E9E, false);
-			}
+			// Antibiotic % inside right gypsum bay below the 2 slots
+			int anti = this.menu.getAntibioticCharge();
+			int antiCol = anti >= 25 ? 0xFF15658A : 0xFF5C544B;
+			Component antiTxt = Component.translatable("gui.insects.anti_short", anti + "%");
+			int aw = this.font.width(antiTxt);
+			graphics.drawString(this.font, antiTxt, 142 - aw / 2, 63, antiCol, false);
 
-			graphics.drawString(this.font, Component.translatable("gui.insects.slot_food"), 31, 70, 0xFF81C784, false);
-			graphics.drawString(this.font, Component.translatable("gui.insects.slot_filter"), 66, 70, 0xFF90CAF9, false);
-
+			// Active squad badge in header right
 			SquadMode mode = this.menu.getSquadMode();
-			String antiPct = this.menu.getAntibioticCharge() + "%";
-			graphics.drawString(this.font, Component.translatable("gui.insects.anti_short", antiPct), 114, 79, 0xFF0277BD, false);
-			graphics.drawString(this.font, Component.translatable(mode.translationKey()), 110, 6, 0xFFFFF59D, false);
+			Component modeTxt = Component.translatable(mode.translationKey());
+			int modeCol = switch (mode) {
+				case GATHER -> 0xFFA5E887;
+				case COMBAT -> 0xFFFFAB91;
+				default -> 0xFFC8D6E0;
+			};
+			int mw = this.font.width(modeTxt);
+			graphics.drawString(this.font, modeTxt, 167 - mw, 8, modeCol, false);
+		}
+
+		// Status strip: Linked Chest (left) & Work Zone (right)
+		if (this.menu.hasStorageChest()) {
+			graphics.drawString(this.font,
+					Component.translatable("gui.insects.chest_linked", this.menu.getStorageChestDist()),
+					22, 86, 0xFFA5E887, false);
+		} else {
+			graphics.drawString(this.font,
+					Component.translatable("gui.insects.chest_none"),
+					22, 86, 0xFFFFCC80, false);
+		}
+
+		if (this.menu.hasWorkZone()) {
+			graphics.drawString(this.font,
+					Component.translatable("gui.insects.zone_active", this.menu.getWorkZoneSizeX(), this.menu.getWorkZoneSizeZ()),
+					104, 86, 0xFFA5E887, false);
+		} else {
+			graphics.drawString(this.font,
+					Component.translatable("gui.insects.zone_default"),
+					104, 86, 0xFFAEB8C2, false);
 		}
 	}
 
@@ -137,5 +176,36 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		super.render(graphics, mouseX, mouseY, partialTick);
 		this.renderTooltip(graphics, mouseX, mouseY);
+
+		int rx = mouseX - this.leftPos;
+		int ry = mouseY - this.topPos;
+
+		// Hover tooltips for bars & status strip
+		if (rx >= 10 && rx <= 110 && ry >= 47 && ry <= 56) {
+			graphics.renderComponentTooltip(this.font,
+					List.of(Component.translatable("gui.insects.tip_food", this.menu.getFoodStored(), 1000)),
+					mouseX, mouseY);
+		} else if ((rx >= 10 && rx <= 110 && ry >= 58 && ry <= 67)
+				|| (rx >= 118 && rx <= 165 && ry >= 58 && ry <= 75)) {
+			graphics.renderComponentTooltip(this.font,
+					List.of(Component.translatable("gui.insects.tip_anti", this.menu.getAntibioticCharge())),
+					mouseX, mouseY);
+		} else if (rx >= 8 && rx <= 87 && ry >= 82 && ry <= 97) {
+			graphics.renderComponentTooltip(this.font,
+					List.of(Component.translatable("gui.insects.tip_chest")),
+					mouseX, mouseY);
+		} else if (rx >= 90 && rx <= 168 && ry >= 82 && ry <= 97) {
+			graphics.renderComponentTooltip(this.font,
+					List.of(Component.translatable("gui.insects.tip_zone")),
+					mouseX, mouseY);
+		} else if (rx >= 121 && rx <= 139 && ry >= 35 && ry <= 53 && this.menu.isFoodSlotEmpty()) {
+			graphics.renderComponentTooltip(this.font,
+					List.of(Component.translatable("gui.insects.tip_slot_food")),
+					mouseX, mouseY);
+		} else if (rx >= 144 && rx <= 162 && ry >= 35 && ry <= 53 && this.menu.isFilterSlotEmpty()) {
+			graphics.renderComponentTooltip(this.font,
+					List.of(Component.translatable("gui.insects.tip_slot_filter")),
+					mouseX, mouseY);
+		}
 	}
 }
