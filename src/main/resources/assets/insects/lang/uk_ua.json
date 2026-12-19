@@ -14,7 +14,6 @@
   "ant_caste.insects.alate_male": "Крилатий самець",
 
   "ant_loyalty.insects.wild": "Дика колонія",
-  "ant_loyalty.insects.player_anthill": "Мурашник гравця",
   "ant_loyalty.insects.formicarium": "Колонія формікарія",
 
   "ant_squad_mode.insects.idle": "Відпочинок",
@@ -52,7 +51,7 @@
   "tooltip.insects.ant_antibiotic_bottle": "Знімає лише негативні ефекти, зберігаючи позитивні бафи",
   "tooltip.insects.test_tube_empty": "ПКМ по безкрилій заплідненій матці після сезону льоту, щоб зловити її",
   "tooltip.insects.test_tube_filled": "Усередині запліднена матка: %s",
-  "tooltip.insects.test_tube_use": "ПКМ по формікарію — заселити; Shift+ПКМ по землі — створити мурашник",
+  "tooltip.insects.test_tube_use": "ПКМ по формікарію, щоб заселити матку",
   "tooltip.insects.pheromone_wand": "ПКМ по формікарію — прив'язати; 2 ПКМ по блоках — задати зону роботи; Shift+ПКМ — відкликати мурах",
   "tooltip.insects.wand_bound": "Прив'язано до формікарія (%s, %s, %s)",
   "tooltip.insects.wand_corner1": "Точка 1: (%s, %s, %s) — натисни ПКМ по 2-му куту",
@@ -86,7 +85,6 @@
   "message.insects.queen_caught": "Ви зловили запліднену матку: %s!",
   "message.insects.wait_for_wing_shed": "Зачекайте, доки принцеса спарується, приземлиться та скине крила!",
   "message.insects.only_fertilized_queen": "У пробірку можна зловити лише дику безкрилу запліднену матку.",
-  "message.insects.player_anthill_founded": "Ви заснували власний мурашник (%s)!",
   "message.insects.queen_settled_formicarium": "Матку (%s) успішно заселено у формікарій!",
   "message.insects.extra_queen_added": "Додано ще одну матку фараонових мурах (всього маток: %s)!",
   "message.insects.formicarium_occupied": "У цьому формікарії вже живе колонія!",

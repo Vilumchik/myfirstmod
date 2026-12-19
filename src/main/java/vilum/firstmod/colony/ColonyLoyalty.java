@@ -10,10 +10,6 @@ public enum ColonyLoyalty implements StringRepresentable {
 	 */
 	WILD("wild"),
 	/**
-	 * Player-founded outdoor anthill: tolerates 1 non-lethal hit, aggros whole colony if player kills an ant.
-	 */
-	PLAYER_ANTHILL("player_anthill"),
-	/**
 	 * Formicarium colony: maximum loyalty, NEVER attacks the player.
 	 */
 	FORMICARIUM("formicarium");

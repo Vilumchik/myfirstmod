@@ -78,9 +78,6 @@ public class AntHillStructureBuilder {
 
 	public static boolean buildAnthill(WorldGenLevel level, BlockPos surfacePos, AntSpecies species,
 									   ColonyLoyalty loyalty, @Nullable UUID ownerUuid, RandomSource random) {
-		if (loyalty == ColonyLoyalty.PLAYER_ANTHILL) {
-			return buildAnthill(level, surfacePos, species, loyalty, ownerUuid, AntHillSize.SMALL, random);
-		}
 		AntHillSize size = AntHillSize.pickRandom(random);
 		return buildAnthill(level, surfacePos, species, loyalty, ownerUuid, size, random);
 	}

@@ -15,7 +15,6 @@ import java.util.List;
 /**
  * Enforces exact colony loyalty rules:
  * - WILD: attacks players within 1 block of the anthill OR players hostile to the colony.
- * - PLAYER_ANTHILL: ONLY attacks players marked hostile (which only happens if the player KILLS an ant).
  * - FORMICARIUM: NEVER attacks players.
  */
 public class AntColonyDefenseGoal extends TargetGoal {

@@ -29,7 +29,7 @@ import java.util.EnumSet;
 import java.util.List;
 
 /**
- * Natural worker colony behavior for wild and player-founded anthills:
+ * Natural worker colony behavior for wild outdoor anthills:
  * - Foragers gather species-preferred food (Harvesters -> seeds, Leafcutters -> leaves for fungus gardens,
  *   Pharaohs -> berries/sugar/flowers/meat).
  * - Nurses tend AntBroodBlock in the Nursery chamber.

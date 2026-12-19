@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Anchors a wild or player-founded outdoor anthill colony:
+ * Anchors a wild outdoor anthill colony:
  * - Stores exact chamber coordinates (Queen, Nursery, Food/Fungus, Cemetery, Solarium, Wintering) & burrow entrances
  * - Microclimate control: opens AntEntranceBlock doors during daytime and closes them at dusk to retain warmth!
  * - Lazy-initializes ColonyData & initial ants across all zones on first server tick (safe for worldgen!)
@@ -236,8 +236,8 @@ public class AntMoundBlockEntity extends BlockEntity {
 			spawnAnt(level, colony, AntCaste.QUEEN, queenPos);
 		}
 
-		int initialWorkers = colony.getLoyalty() == ColonyLoyalty.PLAYER_ANTHILL ? 5 : this.hillSize.initialWorkers();
-		int initialSoldiers = colony.getLoyalty() == ColonyLoyalty.PLAYER_ANTHILL ? 2 : this.hillSize.initialSoldiers();
+		int initialWorkers = this.hillSize.initialWorkers();
+		int initialSoldiers = this.hillSize.initialSoldiers();
 
 		for (int i = 0; i < initialWorkers; i++) {
 			BlockPos spawnPos = pickWorkerSpawnPos(colony, i);

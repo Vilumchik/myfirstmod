@@ -14,7 +14,6 @@
   "ant_caste.insects.alate_male": "Winged Male",
 
   "ant_loyalty.insects.wild": "Wild Colony",
-  "ant_loyalty.insects.player_anthill": "Player Anthill",
   "ant_loyalty.insects.formicarium": "Formicarium Colony",
 
   "ant_squad_mode.insects.idle": "Idle",
@@ -52,7 +51,7 @@
   "tooltip.insects.ant_antibiotic_bottle": "Removes only negative effects while preserving positive buffs",
   "tooltip.insects.test_tube_empty": "Right-click a wingless fertilized queen after nuptial flight to catch her",
   "tooltip.insects.test_tube_filled": "Contains fertilized queen: %s",
-  "tooltip.insects.test_tube_use": "Right-click Formicarium to settle; Shift+Right-click soil to found an anthill",
+  "tooltip.insects.test_tube_use": "Right-click an empty Formicarium to settle the queen",
   "tooltip.insects.pheromone_wand": "Right-click Formicarium to bind; right-click 2 ground corners to set Work Zone; Shift+Right-click to recall",
   "tooltip.insects.wand_bound": "Bound to Formicarium (%s, %s, %s)",
   "tooltip.insects.wand_corner1": "Corner 1: (%s, %s, %s) — right-click 2nd corner",
@@ -86,7 +85,6 @@
   "message.insects.queen_caught": "Caught a fertilized queen: %s!",
   "message.insects.wait_for_wing_shed": "Wait for the winged princess to mate, land, and shed her wings!",
   "message.insects.only_fertilized_queen": "You can only catch a wild wingless fertilized queen.",
-  "message.insects.player_anthill_founded": "Founded your own anthill (%s)!",
   "message.insects.queen_settled_formicarium": "Settled %s queen into the Formicarium!",
   "message.insects.extra_queen_added": "Added another Pharaoh queen to the colony (total queens: %s)!",
   "message.insects.formicarium_occupied": "This Formicarium already houses a colony!",

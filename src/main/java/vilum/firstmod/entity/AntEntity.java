@@ -833,11 +833,6 @@ public class AntEntity extends PathfinderMob {
 				if (loyalty == ColonyLoyalty.WILD) {
 					// Wild colonies immediately aggro when ANY ant is hit
 					alertColonyAgainst(serverLevel, player, 2400L);
-				} else if (loyalty == ColonyLoyalty.PLAYER_ANTHILL) {
-					// Player-founded anthill tolerates 1 non-lethal hit! Only aggros on death (see die())
-					if (getTarget() == player) {
-						setTarget(null);
-					}
 				} else if (loyalty == ColonyLoyalty.FORMICARIUM) {
 					// Formicarium ants NEVER attack the player
 					setTarget(null);
@@ -865,8 +860,8 @@ public class AntEntity extends PathfinderMob {
 			Entity killer = damageSource.getEntity();
 			if (killer instanceof Player player && !player.isCreative() && !player.isSpectator()) {
 				ColonyLoyalty loyalty = getLoyalty();
-				if (loyalty == ColonyLoyalty.WILD || loyalty == ColonyLoyalty.PLAYER_ANTHILL) {
-					// Killing an ant turns BOTH wild and player-founded outdoor colonies hostile!
+				if (loyalty == ColonyLoyalty.WILD) {
+					// Killing a wild ant turns the outdoor colony hostile!
 					alertColonyAgainst(serverLevel, player, 3600L);
 				}
 			}
