@@ -703,10 +703,10 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 			be.getValidStorageChestPos(serverLevel);
 		}
 
-		// Life cycle & antibiotic generation every 100 ticks (5 seconds)
+		// Life cycle & antibiotic generation every 100 ticks (5 seconds); queen lays eggs every 1200 ticks (1 minute)
 		if (be.tickCounter % 100 == 0) {
 			boolean fed = colony.getFoodStored() >= 15;
-			if (colony.getQueenCount() > 0 && fed) {
+			if (be.tickCounter % 1200 == 0 && colony.getQueenCount() > 0 && fed) {
 				int layCount = colony.getQueenCount();
 				if (colony.getEggs() < 16) {
 					colony.setEggs(colony.getEggs() + layCount);
