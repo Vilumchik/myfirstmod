@@ -46,12 +46,13 @@ public class FormicariumBlock extends BaseEntityBlock {
 	public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
 	// Sleek non-full-block tabletop acrylic Formicarium silhouette:
-	// Flat horizontal nest plate (y: 0..2.7px) + raised transparent arena box at back (y: 2.2..8.6px)
-	private static final VoxelShape BASE_SLAB = Block.box(1.0, 0.0, 1.0, 15.0, 2.7, 15.0);
-	private static final VoxelShape SHAPE_NORTH = Shapes.or(BASE_SLAB, Block.box(1.2, 2.2, 9.5, 14.8, 8.6, 15.0));
-	private static final VoxelShape SHAPE_SOUTH = Shapes.or(BASE_SLAB, Block.box(1.2, 2.2, 1.0, 14.8, 8.6, 6.5));
-	private static final VoxelShape SHAPE_EAST  = Shapes.or(BASE_SLAB, Block.box(1.0, 2.2, 1.2, 6.5, 8.6, 14.8));
-	private static final VoxelShape SHAPE_WEST  = Shapes.or(BASE_SLAB, Block.box(9.5, 2.2, 1.2, 15.0, 8.6, 14.8));
+	// Elongated 16x12px horizontal nest plate (y: 0..2.7px) + lower transparent arena box at back (y: 2.2..6.6px)
+	private static final VoxelShape BASE_NS = Block.box(2.0, 0.0, 0.0, 14.0, 2.7, 16.0);
+	private static final VoxelShape BASE_EW = Block.box(0.0, 0.0, 2.0, 16.0, 2.7, 14.0);
+	private static final VoxelShape SHAPE_NORTH = Shapes.or(BASE_NS, Block.box(2.2, 2.2, 10.0, 13.8, 6.6, 16.0));
+	private static final VoxelShape SHAPE_SOUTH = Shapes.or(BASE_NS, Block.box(2.2, 2.2, 0.0, 13.8, 6.6, 6.0));
+	private static final VoxelShape SHAPE_EAST  = Shapes.or(BASE_EW, Block.box(0.0, 2.2, 2.2, 6.0, 6.6, 13.8));
+	private static final VoxelShape SHAPE_WEST  = Shapes.or(BASE_EW, Block.box(10.0, 2.2, 2.2, 16.0, 6.6, 13.8));
 
 	public FormicariumBlock(Properties properties) {
 		super(properties);

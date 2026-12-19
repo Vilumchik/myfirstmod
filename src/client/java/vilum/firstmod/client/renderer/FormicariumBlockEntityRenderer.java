@@ -47,18 +47,18 @@ public class FormicariumBlockEntityRenderer implements BlockEntityRenderer<Formi
 		VertexConsumer vc = bufferSource.getBuffer(RenderType.entitySolid(WHITE_TEX));
 		Matrix4f mat = poseStack.last().pose();
 
-		// 1. Back Arena decorative miniature vanilla greenery & feeding dish (just like Reference Photos 1 & 3!)
+		// 1. Back Arena decorative miniature vanilla greenery & feeding dish (fits x: 0.16..0.84, z: 0.66..0.95)
 		// Left mini bush sprig inside clear arena
-		drawBox(vc, mat, 0.15f, 0.145f, 0.72f, 0.25f, 0.24f, 0.84f, 0xFF3F7D24, packedLight, packedOverlay);
-		drawBox(vc, mat, 0.17f, 0.24f, 0.74f, 0.23f, 0.29f, 0.81f, 0xFF5CA634, packedLight, packedOverlay);
+		drawBox(vc, mat, 0.19f, 0.145f, 0.76f, 0.28f, 0.23f, 0.89f, 0xFF3F7D24, packedLight, packedOverlay);
+		drawBox(vc, mat, 0.21f, 0.23f, 0.78f, 0.26f, 0.27f, 0.86f, 0xFF5CA634, packedLight, packedOverlay);
 		// Right mini bush sprig inside clear arena
-		drawBox(vc, mat, 0.75f, 0.145f, 0.74f, 0.84f, 0.23f, 0.85f, 0xFF3F7D24, packedLight, packedOverlay);
-		drawBox(vc, mat, 0.77f, 0.23f, 0.76f, 0.82f, 0.27f, 0.82f, 0xFF5CA634, packedLight, packedOverlay);
+		drawBox(vc, mat, 0.72f, 0.145f, 0.78f, 0.81f, 0.22f, 0.90f, 0xFF3F7D24, packedLight, packedOverlay);
+		drawBox(vc, mat, 0.74f, 0.22f, 0.80f, 0.79f, 0.26f, 0.87f, 0xFF5CA634, packedLight, packedOverlay);
 		// Small quartz-white feeding tray in center-back of arena
-		drawBox(vc, mat, 0.43f, 0.145f, 0.73f, 0.57f, 0.165f, 0.85f, 0xFFE6E2D8, packedLight, packedOverlay);
+		drawBox(vc, mat, 0.43f, 0.145f, 0.77f, 0.57f, 0.165f, 0.90f, 0xFFE6E2D8, packedLight, packedOverlay);
 
-		// Small hydration moisture glow inside the circular hydration well (front-left corner, Photo 2)
-		drawBox(vc, mat, 0.13f, 0.125f, 0.13f, 0.24f, 0.142f, 0.24f, 0xFF88D0EC, packedLight, packedOverlay);
+		// Small hydration moisture glow inside the circular hydration well (front-left corner)
+		drawBox(vc, mat, 0.18f, 0.125f, 0.08f, 0.28f, 0.142f, 0.19f, 0xFF88D0EC, packedLight, packedOverlay);
 
 		if (be.hasColony()) {
 			AntSpecies species = be.getSpecies();
