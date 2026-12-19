@@ -80,6 +80,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 	private int fungusLevel = 0;
 	private int antibioticCharge = 0;
 	private SquadMode squadMode = SquadMode.IDLE;
+	private boolean gatherActive = false;
+	private boolean combatActive = false;
 	private boolean hasWorkZone = false;
 	private int workZoneSizeX = 0;
 	private int workZoneSizeZ = 0;
@@ -104,7 +106,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 				case 8 -> foodStored;
 				case 9 -> fungusLevel;
 				case 10 -> antibioticCharge;
-				case 11 -> squadMode.ordinal();
+				case 11 -> (gatherActive ? 1 : 0) | (combatActive ? 2 : 0);
 				case 12 -> hasWorkZone ? 1 : 0;
 				case 13 -> workZoneSizeX;
 				case 14 -> workZoneSizeZ;
@@ -128,7 +130,10 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 				case 8 -> foodStored = value;
 				case 9 -> fungusLevel = value;
 				case 10 -> antibioticCharge = value;
-				case 11 -> squadMode = SquadMode.byOrdinal(value);
+				case 11 -> {
+					gatherActive = (value & 1) != 0;
+					combatActive = (value & 2) != 0;
+				}
 				case 12 -> hasWorkZone = value != 0;
 				case 13 -> workZoneSizeX = value;
 				case 14 -> workZoneSizeZ = value;
@@ -355,20 +360,32 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		}
 	}
 
+	public void toggleSquad(ServerLevel level, Player player, SquadMode mode) {
+		if (!this.hasColony) {
+			player.displayClientMessage(Component.translatable("message.insects.formicarium_empty"), true);
+			return;
+		}
+		boolean currentlyActive = (mode == SquadMode.GATHER) ? this.gatherActive : this.combatActive;
+		if (currentlyActive) {
+			recallSquadByMode(level, player, mode);
+			return;
+		}
+		dispatchSquad(level, player, mode);
+	}
+
 	public void dispatchSquad(ServerLevel level, Player player, SquadMode mode) {
 		if (!this.hasColony) {
 			player.displayClientMessage(Component.translatable("message.insects.formicarium_empty"), true);
 			return;
 		}
-		recallSquad(level, null);
+		// Only recall existing ants of this specific mode so Gather and Combat squads can run simultaneously!
+		recallSquadByMode(level, null, mode);
 
 		ColonyData colony = getColony(level);
 		if (colony == null) {
 			return;
 		}
 		updateFilterOnColony(colony);
-		colony.setSquadMode(mode);
-		this.squadMode = mode;
 
 		int workersAvailable = colony.getWorkerCount();
 		int soldiersAvailable = colony.getSoldierCount();
@@ -383,6 +400,7 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 				player.displayClientMessage(Component.translatable("message.insects.no_workers_to_dispatch"), true);
 				return;
 			}
+			this.gatherActive = true;
 		} else {
 			// Combat squad: STRICTLY Soldiers only!
 			deploySoldiers = Math.min(6, soldiersAvailable);
@@ -391,7 +409,11 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 				player.displayClientMessage(Component.translatable("message.insects.no_soldiers_to_dispatch"), true);
 				return;
 			}
+			this.combatActive = true;
 		}
+
+		this.squadMode = this.combatActive ? SquadMode.COMBAT : (this.gatherActive ? SquadMode.GATHER : SquadMode.IDLE);
+		colony.setSquadMode(this.squadMode);
 
 		colony.setWorkerCount(workersAvailable - deployWorkers);
 		colony.setSoldierCount(soldiersAvailable - deploySoldiers);
@@ -408,6 +430,57 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		syncToClients();
 		player.displayClientMessage(Component.translatable("message.insects.squad_dispatched",
 				deployWorkers + deploySoldiers, Component.translatable(mode.translationKey())), true);
+	}
+
+	public void recallSquadByMode(ServerLevel level, @Nullable Player player, SquadMode targetMode) {
+		ColonyData colony = getColony(level);
+		int returned = 0;
+		Iterator<UUID> it = this.deployedAnts.iterator();
+		while (it.hasNext()) {
+			UUID uuid = it.next();
+			Entity entity = level.getEntity(uuid);
+			if (entity instanceof AntEntity ant && ant.isAlive()) {
+				if (ant.getSquadMode() != targetMode) {
+					continue;
+				}
+				// Rescue any item the ant was carrying into linked chest (or drop if no chest / full)
+				if (!ant.getCarryingItem().isEmpty()) {
+					ItemStack rem = depositGatheredItem(level, ant.getCarryingItem());
+					if (!rem.isEmpty()) {
+						ant.spawnAtLocation(rem);
+					}
+					ant.setCarryingItem(ItemStack.EMPTY);
+				}
+				if (colony != null) {
+					if (ant.getCaste() == AntCaste.SOLDIER) {
+						colony.setSoldierCount(colony.getSoldierCount() + 1);
+					} else {
+						colony.setWorkerCount(colony.getWorkerCount() + 1);
+					}
+				}
+				ant.discard();
+				returned++;
+				it.remove();
+			} else if (entity != null && !entity.isAlive()) {
+				it.remove();
+			}
+		}
+
+		if (targetMode == SquadMode.GATHER) {
+			this.gatherActive = false;
+		} else if (targetMode == SquadMode.COMBAT) {
+			this.combatActive = false;
+		}
+		this.squadMode = this.combatActive ? SquadMode.COMBAT : (this.gatherActive ? SquadMode.GATHER : SquadMode.IDLE);
+		if (colony != null) {
+			colony.setSquadMode(this.squadMode);
+			ColonyManager.get(level).setDirty();
+			syncFromColony(colony);
+		}
+		syncToClients();
+		if (player != null) {
+			player.displayClientMessage(Component.translatable("message.insects.squad_recalled", returned), true);
+		}
 	}
 
 	public void recallSquad(ServerLevel level, @Nullable Player player) {
@@ -439,6 +512,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 			it.remove();
 		}
 
+		this.gatherActive = false;
+		this.combatActive = false;
 		this.squadMode = SquadMode.IDLE;
 		if (colony != null) {
 			colony.setSquadMode(SquadMode.IDLE);
@@ -538,10 +613,31 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		// Clean dead/missing deployed ants from tracker & verify linked storage chest still exists
 		if (be.tickCounter % 40 == 0) {
 			if (!be.deployedAnts.isEmpty()) {
-				be.deployedAnts.removeIf(uuid -> {
-					Entity e = serverLevel.getEntity(uuid);
-					return e != null && !e.isAlive();
-				});
+				boolean anyGather = false;
+				boolean anyCombat = false;
+				Iterator<UUID> it = be.deployedAnts.iterator();
+				while (it.hasNext()) {
+					Entity e = serverLevel.getEntity(it.next());
+					if (e != null && !e.isAlive()) {
+						it.remove();
+					} else if (e instanceof AntEntity ant) {
+						if (ant.getSquadMode() == SquadMode.GATHER) anyGather = true;
+						if (ant.getSquadMode() == SquadMode.COMBAT) anyCombat = true;
+					} else {
+						// Entity is in unloaded chunk — preserve current flags
+						anyGather = anyGather || be.gatherActive;
+						anyCombat = anyCombat || be.combatActive;
+					}
+				}
+				if (be.gatherActive != anyGather || be.combatActive != anyCombat) {
+					be.gatherActive = anyGather;
+					be.combatActive = anyCombat;
+					be.syncToClients();
+				}
+			} else if (be.gatherActive || be.combatActive) {
+				be.gatherActive = false;
+				be.combatActive = false;
+				be.syncToClients();
 			}
 			be.getValidStorageChestPos(serverLevel);
 		}
@@ -748,6 +844,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		tag.putInt("FungusLevel", this.fungusLevel);
 		tag.putInt("AntibioticCharge", this.antibioticCharge);
 		tag.putString("SquadMode", this.squadMode.id());
+		tag.putBoolean("GatherActive", this.gatherActive);
+		tag.putBoolean("CombatActive", this.combatActive);
 		tag.putBoolean("HasWorkZone", this.hasWorkZone);
 		tag.putInt("WorkZoneSizeX", this.workZoneSizeX);
 		tag.putInt("WorkZoneSizeZ", this.workZoneSizeZ);
@@ -782,6 +880,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		this.fungusLevel = tag.getInt("FungusLevel");
 		this.antibioticCharge = tag.getInt("AntibioticCharge");
 		this.squadMode = SquadMode.byId(tag.getString("SquadMode"));
+		this.gatherActive = tag.getBoolean("GatherActive");
+		this.combatActive = tag.getBoolean("CombatActive");
 		this.hasWorkZone = tag.getBoolean("HasWorkZone");
 		this.workZoneSizeX = tag.getInt("WorkZoneSizeX");
 		this.workZoneSizeZ = tag.getInt("WorkZoneSizeZ");
@@ -813,6 +913,8 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 		tag.putInt("FungusLevel", this.fungusLevel);
 		tag.putInt("AntibioticCharge", this.antibioticCharge);
 		tag.putString("SquadMode", this.squadMode.id());
+		tag.putBoolean("GatherActive", this.gatherActive);
+		tag.putBoolean("CombatActive", this.combatActive);
 		tag.putBoolean("HasWorkZone", this.hasWorkZone);
 		tag.putInt("WorkZoneSizeX", this.workZoneSizeX);
 		tag.putInt("WorkZoneSizeZ", this.workZoneSizeZ);

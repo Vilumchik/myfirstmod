@@ -44,8 +44,8 @@ public record FormicariumActionPayload(BlockPos pos, int action) implements Cust
 						&& serverLevel.getBlockEntity(payload.pos()) instanceof FormicariumBlockEntity formicarium) {
 					switch (payload.action()) {
 						case ACTION_RECALL -> formicarium.recallSquad(serverLevel, player);
-						case ACTION_DISPATCH_GATHER -> formicarium.dispatchSquad(serverLevel, player, SquadMode.GATHER);
-						case ACTION_DISPATCH_COMBAT -> formicarium.dispatchSquad(serverLevel, player, SquadMode.COMBAT);
+						case ACTION_DISPATCH_GATHER -> formicarium.toggleSquad(serverLevel, player, SquadMode.GATHER);
+						case ACTION_DISPATCH_COMBAT -> formicarium.toggleSquad(serverLevel, player, SquadMode.COMBAT);
 						case ACTION_CLEAR_ZONE -> formicarium.clearWorkZone(serverLevel, player);
 						default -> { }
 					}

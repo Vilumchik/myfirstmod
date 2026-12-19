@@ -34,32 +34,23 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 		int x = this.leftPos;
 		int y = this.topPos;
 
-		// Dispatch Gather Squad (Workers only)
+		// Toggle Gather Squad (Workers only — click again to recall workers)
 		this.addRenderableWidget(new FormicariumButton(
-				x + 7, y + 100, 48, 18,
+				x + 7, y + 100, 71, 18,
 				Component.translatable("gui.insects.btn_gather"),
 				btn -> ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_DISPATCH_GATHER)),
 				ButtonTheme.GATHER,
-				() -> this.menu.hasColony() && this.menu.getSquadMode() == SquadMode.GATHER,
+				() -> this.menu.hasColony() && this.menu.isGatherActive(),
 				Component.translatable("gui.insects.tip_gather")));
 
-		// Dispatch Combat Squad (Soldiers only)
+		// Toggle Combat Squad (Soldiers only — click again to recall soldiers)
 		this.addRenderableWidget(new FormicariumButton(
-				x + 57, y + 100, 48, 18,
+				x + 80, y + 100, 71, 18,
 				Component.translatable("gui.insects.btn_combat"),
 				btn -> ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_DISPATCH_COMBAT)),
 				ButtonTheme.COMBAT,
-				() -> this.menu.hasColony() && this.menu.getSquadMode() == SquadMode.COMBAT,
+				() -> this.menu.hasColony() && this.menu.isCombatActive(),
 				Component.translatable("gui.insects.tip_combat")));
-
-		// Recall Squad
-		this.addRenderableWidget(new FormicariumButton(
-				x + 107, y + 100, 44, 18,
-				Component.translatable("gui.insects.btn_recall"),
-				btn -> ClientPlayNetworking.send(new FormicariumActionPayload(this.menu.getBlockPos(), FormicariumActionPayload.ACTION_RECALL)),
-				ButtonTheme.RECALL,
-				() -> false,
-				Component.translatable("gui.insects.tip_recall")));
 
 		// Clear Work Zone button
 		this.addRenderableWidget(new FormicariumButton(
@@ -147,14 +138,24 @@ public class FormicariumScreen extends AbstractContainerScreen<FormicariumMenu> 
 			int aw = this.font.width(antiTxt);
 			graphics.drawString(this.font, antiTxt, 142 - aw / 2, 63, antiCol, false);
 
-			// Active squad badge in header right
-			SquadMode mode = this.menu.getSquadMode();
-			Component modeTxt = Component.translatable(mode.translationKey());
-			int modeCol = switch (mode) {
-				case GATHER -> 0xFFA5E887;
-				case COMBAT -> 0xFFFFAB91;
-				default -> 0xFFC8D6E0;
-			};
+			// Active squad badge in header right (supports simultaneous Gather + Combat!)
+			boolean gatherOn = this.menu.isGatherActive();
+			boolean combatOn = this.menu.isCombatActive();
+			Component modeTxt;
+			int modeCol;
+			if (gatherOn && combatOn) {
+				modeTxt = Component.translatable("gui.insects.mode_both");
+				modeCol = 0xFFFFE082;
+			} else if (gatherOn) {
+				modeTxt = Component.translatable(SquadMode.GATHER.translationKey());
+				modeCol = 0xFFA5E887;
+			} else if (combatOn) {
+				modeTxt = Component.translatable(SquadMode.COMBAT.translationKey());
+				modeCol = 0xFFFFAB91;
+			} else {
+				modeTxt = Component.translatable(SquadMode.IDLE.translationKey());
+				modeCol = 0xFFC8D6E0;
+			}
 			int mw = this.font.width(modeTxt);
 			graphics.drawString(this.font, modeTxt, 167 - mw, 8, modeCol, false);
 		}
