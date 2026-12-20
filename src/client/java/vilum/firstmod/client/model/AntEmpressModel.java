@@ -249,26 +249,29 @@ public class AntEmpressModel extends EntityModel<AntEmpressEntity> {
 						// Segment 4 (acid-nozzle pygidium tip)
 						.texOffs(34, 78)
 						.addBox(-3.0f, -3.2f, 19.0f, 6.0f, 5.0f, 4.0f, CubeDeformation.NONE)
-						// Draped imperial velvet royal cape with gold embroidery over gaster
+						// Draped imperial velvet royal cape with gold embroidery over gaster_1 & gaster_2
 						.texOffs(128, 16)
 						.addBox(-7.0f, -7.2f, 0.4f, 14.0f, 7.0f, 13.0f, new CubeDeformation(0.18f))
 						// Raised gold royal crest stripe down center of mantle
 						.texOffs(184, 16)
-						.addBox(-2.0f, -7.65f, 1.4f, 4.0f, 1.0f, 11.0f, CubeDeformation.NONE),
+						.addBox(-2.0f, -7.65f, 1.4f, 4.0f, 1.0f, 11.0f, CubeDeformation.NONE)
+						// Fitted rear velvet skirt hugging gaster_3 cleanly (zero gap & zero clipping!)
+						.texOffs(128, 40)
+						.addBox(-5.5f, -5.55f, 13.4f, 11.0f, 5.0f, 6.0f, new CubeDeformation(0.16f)),
 				PartPose.offset(0.0f, -0.5f, 4.0f));
 
-		// 2-segment dynamically billowing royal velvet mantle train (positioned cleanly above gaster_3 & gaster_tip!)
+		// Short tailored flowing royal train hugging above gaster_tip + delicate golden fringe tip behind!
 		PartDefinition mantleTail1 = gasterPivot.addOrReplaceChild("mantle_tail_1",
 				CubeListBuilder.create()
-						.texOffs(128, 40)
-						.addBox(-5.5f, -0.4f, 0.0f, 11.0f, 1.5f, 6.2f, CubeDeformation.NONE),
-				PartPose.offsetAndRotation(0.0f, -6.9f, 13.4f, -0.05f, 0.0f, 0.0f));
+						.texOffs(164, 40)
+						.addBox(-4.0f, -0.35f, 0.0f, 8.0f, 1.0f, 4.0f, CubeDeformation.NONE),
+				PartPose.offsetAndRotation(0.0f, -4.9f, 19.2f, -0.26f, 0.0f, 0.0f));
 
 		mantleTail1.addOrReplaceChild("mantle_tail_2",
 				CubeListBuilder.create()
-						.texOffs(128, 52)
-						.addBox(-4.5f, -0.4f, 0.0f, 9.0f, 1.2f, 5.0f, CubeDeformation.NONE),
-				PartPose.offsetAndRotation(0.0f, 0.0f, 6.0f, -0.14f, 0.0f, 0.0f));
+						.texOffs(164, 48)
+						.addBox(-3.0f, -0.25f, 0.0f, 6.0f, 1.0f, 3.0f, CubeDeformation.NONE),
+				PartPose.offsetAndRotation(0.0f, 0.15f, 3.8f, -0.22f, 0.0f, 0.0f));
 
 		// 6 Multi-Jointed 3-Segment Insect Legs (Femur + Golden Band -> Tibia + Golden Ankle Ring -> Claw Tarsus!)
 		float[] legZ = {-4.0f, -0.2f, 3.6f, -4.0f, -0.2f, 3.6f};
@@ -300,10 +303,10 @@ public class AntEmpressModel extends EntityModel<AntEmpressEntity> {
 					tibiaBuilder,
 					PartPose.offsetAndRotation(sign * 5.6f, 0.0f, 0.0f, 0.0f, 0.0f, sign * 1.12f));
 
-			// Planted royal claw-foot tarsus touching floor cleanly at y = 24
+			// Compact planted royal claw-foot tarsus touching floor cleanly at y = 24
 			CubeListBuilder tarsusBuilder = CubeListBuilder.create()
 					.texOffs(186, 90)
-					.addBox(left ? 0.0f : -4.0f, -0.5f, -1.0f, 4.0f, 1.0f, 2.0f, CubeDeformation.NONE);
+					.addBox(left ? 0.0f : -3.0f, -0.5f, -1.0f, 3.0f, 1.0f, 2.0f, CubeDeformation.NONE);
 
 			tibia.addOrReplaceChild("tarsus",
 					tarsusBuilder,
@@ -332,8 +335,8 @@ public class AntEmpressModel extends EntityModel<AntEmpressEntity> {
 
 		this.petiolePivot.setRotation(0.0f, 0.0f, 0.0f);
 		this.gasterPivot.setRotation(-0.08f, 0.0f, 0.0f);
-		this.mantleTail[0].setRotation(-0.05f, 0.0f, 0.0f);
-		this.mantleTail[1].setRotation(-0.14f, 0.0f, 0.0f);
+		this.mantleTail[0].setRotation(-0.26f, 0.0f, 0.0f);
+		this.mantleTail[1].setRotation(-0.22f, 0.0f, 0.0f);
 
 		for (int i = 0; i < 6; i++) {
 			float sign = i < 3 ? 1.0f : -1.0f;
@@ -425,9 +428,9 @@ public class AntEmpressModel extends EntityModel<AntEmpressEntity> {
 			default -> { }
 		}
 
-		// Anti-clipping floor clamp: mantle train billows gracefully ABOVE gaster_3 & gaster_tip, never dipping through chitin!
-		this.mantleTail[0].xRot = Math.max(-0.06f, this.mantleTail[0].xRot);
-		this.mantleTail[1].xRot = Math.max(-0.18f, this.mantleTail[1].xRot);
+		// Anti-clipping floor clamp: short tailored train hugs gaster_tip cleanly without floating gap or clipping!
+		this.mantleTail[0].xRot = Math.max(-0.28f, this.mantleTail[0].xRot);
+		this.mantleTail[1].xRot = Math.max(-0.35f, this.mantleTail[1].xRot);
 	}
 
 	private void animMandibleDash(float t) {
