@@ -1,0 +1,6 @@
+{
+  "parent": "insects:block/imperial_larva_stage1_base",
+  "textures": {
+    "cradle": "insects:block/imperial_larva_cradle_leafcutter"
+  }
+}

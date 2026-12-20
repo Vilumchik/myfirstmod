@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "species=harvester,stage=0": { "model": "insects:block/imperial_larva_harvester_stage0" },
+    "species=harvester,stage=1": { "model": "insects:block/imperial_larva_harvester_stage1" },
+    "species=harvester,stage=2": { "model": "insects:block/imperial_larva_harvester_stage2" },
+    "species=pharaoh,stage=0":   { "model": "insects:block/imperial_larva_pharaoh_stage0" },
+    "species=pharaoh,stage=1":   { "model": "insects:block/imperial_larva_pharaoh_stage1" },
+    "species=pharaoh,stage=2":   { "model": "insects:block/imperial_larva_pharaoh_stage2" },
+    "species=leafcutter,stage=0":{ "model": "insects:block/imperial_larva_leafcutter_stage0" },
+    "species=leafcutter,stage=1":{ "model": "insects:block/imperial_larva_leafcutter_stage1" },
+    "species=leafcutter,stage=2":{ "model": "insects:block/imperial_larva_leafcutter_stage2" }
+  }
+}

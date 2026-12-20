@@ -17,7 +17,9 @@ import vilum.firstmod.block.AntDomeLayerBlock;
 import vilum.firstmod.block.AntEntranceBlock;
 import vilum.firstmod.block.AntMoundBlock;
 import vilum.firstmod.block.FormicariumBlock;
+import vilum.firstmod.block.ImperialLarvaBlock;
 import vilum.firstmod.colony.AntSpecies;
+import vilum.firstmod.item.ImperialLarvaBlockItem;
 
 public class ModBlocks {
 	public static final TagKey<Block> ANT_MOUND_BLOCKS_TAG = TagKey.create(Registries.BLOCK, Mymod.id("ant_mounds"));
@@ -74,9 +76,19 @@ public class ModBlocks {
 			new FormicariumBlock(BlockBehaviour.Properties.of()
 					.mapColor(MapColor.NONE).strength(1.2f).sound(SoundType.GLASS).noOcclusion()));
 
+	public static final Block IMPERIAL_LARVA = registerWithCustomItem("imperial_larva",
+			new ImperialLarvaBlock(BlockBehaviour.Properties.of()
+					.mapColor(MapColor.GOLD).strength(0.6f).sound(SoundType.SLIME_BLOCK).noOcclusion()));
+
 	private static Block register(String name, Block block) {
 		Block registered = Registry.register(BuiltInRegistries.BLOCK, Mymod.id(name), block);
 		Registry.register(BuiltInRegistries.ITEM, Mymod.id(name), new BlockItem(registered, new Item.Properties()));
+		return registered;
+	}
+
+	private static Block registerWithCustomItem(String name, Block block) {
+		Block registered = Registry.register(BuiltInRegistries.BLOCK, Mymod.id(name), block);
+		Registry.register(BuiltInRegistries.ITEM, Mymod.id(name), new ImperialLarvaBlockItem(registered, new Item.Properties()));
 		return registered;
 	}
 

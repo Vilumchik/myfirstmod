@@ -1,5 +1,6 @@
 package vilum.firstmod.colony;
 
+import com.mojang.serialization.Codec;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
@@ -12,6 +13,8 @@ public enum AntSpecies implements StringRepresentable {
 	HARVESTER("harvester", 0x5A351E, 0xC48A3A, 1.0f, 1),
 	PHARAOH("pharaoh", 0xC65B1A, 0xF2B149, 0.76f, 3),
 	LEAFCUTTER("leafcutter", 0x7A2715, 0x3A8A36, 1.08f, 1);
+
+	public static final Codec<AntSpecies> CODEC = StringRepresentable.fromEnum(AntSpecies::values);
 
 	private final String id;
 	private final int primaryColor;
@@ -54,6 +57,14 @@ public enum AntSpecies implements StringRepresentable {
 
 	public String translationKey() {
 		return "ant_species.insects." + this.id;
+	}
+
+	public ItemStack createLarvaCareFoodSample() {
+		return switch (this) {
+			case HARVESTER -> new ItemStack(Items.WHEAT);
+			case PHARAOH -> new ItemStack(Items.SUGAR);
+			case LEAFCUTTER -> new ItemStack(Items.OAK_LEAVES);
+		};
 	}
 
 	public boolean isPreferredFood(ItemStack stack) {

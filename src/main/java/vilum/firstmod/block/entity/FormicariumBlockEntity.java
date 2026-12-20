@@ -500,11 +500,18 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 				if (ant.getSquadMode() != targetMode) {
 					continue;
 				}
-				// Rescue any item the ant was carrying into linked chest (or drop if no chest / full)
+				// Rescue any item the ant was carrying into linked chest (or refund colony food if carrying larva food)
 				if (!ant.getCarryingItem().isEmpty()) {
-					ItemStack rem = depositGatheredItem(level, ant.getCarryingItem());
-					if (!rem.isEmpty()) {
-						ant.spawnAtLocation(rem);
+					if (ant.isCarryingLarvaFood()) {
+						if (colony != null) {
+							colony.addFood(6);
+						}
+						ant.setCarryingLarvaFood(false);
+					} else {
+						ItemStack rem = depositGatheredItem(level, ant.getCarryingItem());
+						if (!rem.isEmpty()) {
+							ant.spawnAtLocation(rem);
+						}
 					}
 					ant.setCarryingItem(ItemStack.EMPTY);
 				}
@@ -549,11 +556,18 @@ public class FormicariumBlockEntity extends BlockEntity implements Container, Ex
 			UUID uuid = it.next();
 			Entity entity = level.getEntity(uuid);
 			if (entity instanceof AntEntity ant && ant.isAlive()) {
-				// Rescue any item the ant was carrying into linked chest (or drop if no chest / full)
+				// Rescue any item the ant was carrying into linked chest (or refund colony food if carrying larva food)
 				if (!ant.getCarryingItem().isEmpty()) {
-					ItemStack rem = depositGatheredItem(level, ant.getCarryingItem());
-					if (!rem.isEmpty()) {
-						ant.spawnAtLocation(rem);
+					if (ant.isCarryingLarvaFood()) {
+						if (colony != null) {
+							colony.addFood(6);
+						}
+						ant.setCarryingLarvaFood(false);
+					} else {
+						ItemStack rem = depositGatheredItem(level, ant.getCarryingItem());
+						if (!rem.isEmpty()) {
+							ant.spawnAtLocation(rem);
+						}
 					}
 					ant.setCarryingItem(ItemStack.EMPTY);
 				}

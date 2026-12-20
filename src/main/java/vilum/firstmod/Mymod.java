@@ -16,18 +16,22 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import vilum.firstmod.block.entity.ImperialLarvaBlockEntity;
 import vilum.firstmod.colony.AntSpecies;
 import vilum.firstmod.colony.ColonyLoyalty;
 import vilum.firstmod.colony.NuptialFlightManager;
 import vilum.firstmod.colony.SquadMode;
+import vilum.firstmod.entity.AntEmpressEntity;
 import vilum.firstmod.entity.AntEntity;
 import vilum.firstmod.network.FormicariumActionPayload;
+import vilum.firstmod.registry.ModArmorMaterials;
 import vilum.firstmod.registry.ModBlockEntities;
 import vilum.firstmod.registry.ModBlocks;
 import vilum.firstmod.registry.ModDataComponents;
 import vilum.firstmod.registry.ModEntities;
 import vilum.firstmod.registry.ModItems;
 import vilum.firstmod.registry.ModMenus;
+import vilum.firstmod.registry.ModRecipes;
 import vilum.firstmod.registry.ModSounds;
 import vilum.firstmod.worldgen.AntHillSize;
 import vilum.firstmod.worldgen.AntHillStructureBuilder;
@@ -42,10 +46,12 @@ public class Mymod implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		ModDataComponents.register();
+		ModArmorMaterials.register();
 		ModBlocks.register();
 		ModBlockEntities.register();
 		ModEntities.register();
 		ModItems.register();
+		ModRecipes.register();
 		ModMenus.register();
 		ModSounds.register();
 		ModWorldGen.register();
@@ -117,6 +123,60 @@ public class Mymod implements ModInitializer {
 										}
 										return ok ? 1 : 0;
 									}))));
+
+			dispatcher.register(Commands.literal("antempress")
+					.requires(src -> src.hasPermission(2))
+					.then(Commands.argument("species", StringArgumentType.word())
+							.executes(ctx -> {
+								ServerLevel level = ctx.getSource().getLevel();
+								AntSpecies sp = AntSpecies.byId(StringArgumentType.getString(ctx, "species"));
+								var srcPos = ctx.getSource().getPosition();
+								AntEmpressEntity empress = ModEntities.ANT_EMPRESS.create(level);
+								if (empress != null) {
+									empress.moveTo(srcPos.x + 3.0, srcPos.y, srcPos.z, 0.0f, 0.0f);
+									empress.setSpecies(sp);
+									level.addFreshEntity(empress);
+									ctx.getSource().sendSuccess(() -> Component.translatable(
+											"message.insects.empress_awakened",
+											Component.translatable(sp.translationKey())), true);
+									return 1;
+								}
+								return 0;
+							})));
+
+			dispatcher.register(Commands.literal("larvaboost")
+					.requires(src -> src.hasPermission(2))
+					.executes(ctx -> {
+						ServerLevel level = ctx.getSource().getLevel();
+						BlockPos origin = BlockPos.containing(ctx.getSource().getPosition());
+						ImperialLarvaBlockEntity nearest = null;
+						double bestDist = Double.MAX_VALUE;
+						int minCx = (origin.getX() - 24) >> 4;
+						int maxCx = (origin.getX() + 24) >> 4;
+						int minCz = (origin.getZ() - 24) >> 4;
+						int maxCz = (origin.getZ() + 24) >> 4;
+						for (int cx = minCx; cx <= maxCx; cx++) {
+							for (int cz = minCz; cz <= maxCz; cz++) {
+								if (!level.hasChunk(cx, cz)) continue;
+								for (var be : level.getChunk(cx, cz).getBlockEntities().values()) {
+									if (be instanceof ImperialLarvaBlockEntity larva) {
+										double d = larva.getBlockPos().distSqr(origin);
+										if (d < bestDist && d <= 24.0 * 24.0) {
+											bestDist = d;
+											nearest = larva;
+										}
+									}
+								}
+							}
+						}
+						if (nearest != null) {
+							nearest.boostToAlarmWindow(level);
+							ctx.getSource().sendSuccess(() -> Component.translatable("message.insects.larva_boosted"), true);
+							return 1;
+						}
+						ctx.getSource().sendFailure(Component.translatable("message.insects.larva_not_found"));
+						return 0;
+					}));
 		});
 
 		LOGGER.info("Insects mod initialized successfully!");

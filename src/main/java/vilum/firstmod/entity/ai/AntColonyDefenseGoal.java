@@ -9,6 +9,7 @@ import vilum.firstmod.colony.ColonyData;
 import vilum.firstmod.colony.ColonyLoyalty;
 import vilum.firstmod.colony.ColonyManager;
 import vilum.firstmod.entity.AntEntity;
+import vilum.firstmod.item.EmpressCrownItem;
 
 import java.util.List;
 
@@ -47,6 +48,10 @@ public class AntColonyDefenseGoal extends TargetGoal {
 			if (player.isCreative() || player.isSpectator() || !player.isAlive()) {
 				continue;
 			}
+			// Wild ants bow to the Empress Crown and never attack its wearer (boss-summoned Royal Guards still obey their Empress)
+			if (!ant.isEmpressGuard() && EmpressCrownItem.isWearingEmpressCrown(player)) {
+				continue;
+			}
 			// 1. Check colony hostility memory (Wild hit/kill, Player-anthill kill)
 			if (ant.getColonyId() != null && manager.isPlayerHostile(ant.getColonyId(), player.getUUID(), gameTime)) {
 				this.targetPlayer = player;
@@ -79,6 +84,9 @@ public class AntColonyDefenseGoal extends TargetGoal {
 			return false;
 		}
 		if (this.targetPlayer == null || !this.targetPlayer.isAlive() || this.targetPlayer.isCreative()) {
+			return false;
+		}
+		if (!ant.isEmpressGuard() && EmpressCrownItem.isWearingEmpressCrown(this.targetPlayer)) {
 			return false;
 		}
 		return ant.distanceToSqr(this.targetPlayer) < 256.0;

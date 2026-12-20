@@ -1,0 +1,17 @@
+{
+  "parent": "insects:block/imperial_larva_harvester_stage0",
+  "overrides": [
+    {
+      "predicate": {
+        "insects:species": 0.5
+      },
+      "model": "insects:block/imperial_larva_pharaoh_stage0"
+    },
+    {
+      "predicate": {
+        "insects:species": 1.0
+      },
+      "model": "insects:block/imperial_larva_leafcutter_stage0"
+    }
+  ]
+}

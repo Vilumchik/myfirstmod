@@ -97,6 +97,10 @@ public class AntEntity extends PathfinderMob {
 	private int fertilizedDespawnTicks = -1;
 	private int maleLifespanTicks = -1;
 	private int attackCooldownTicks = 0;
+	private boolean carryingLarvaFood = false;
+	private boolean empressGuard = false;
+	@Nullable
+	private UUID empressOwnerUuid;
 
 	// Server-side wall & ceiling climbing state (with broken-block detachment & lockout protection)
 	@Nullable
@@ -277,6 +281,15 @@ public class AntEntity extends PathfinderMob {
 		// Enforce Formicarium absolute loyalty: never target any player
 		if (getLoyalty() == ColonyLoyalty.FORMICARIUM && getTarget() instanceof Player) {
 			setTarget(null);
+		}
+		// Royal Guard soldiers summoned by the Ant Empress vanish cleanly if their Empress is defeated
+		if (this.empressGuard && this.tickCount % 20 == 0 && this.level() instanceof ServerLevel guardLevel) {
+			Entity boss = this.empressOwnerUuid != null ? guardLevel.getEntity(this.empressOwnerUuid) : null;
+			if (!(boss instanceof AntEmpressEntity empress) || !empress.isAlive()) {
+				guardLevel.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.2, getZ(), 6, 0.15, 0.15, 0.15, 0.02);
+				this.discard();
+				return;
+			}
 		}
 		// Universal unreachable-target watchdog: if a combat target is sealed behind solid walls with no path
 		// (e.g., an enemy ant trapped in a closed pocket), disengage after 2 checks (~3.5s) instead of staring at a wall!
@@ -865,9 +878,9 @@ public class AntEntity extends PathfinderMob {
 					alertColonyAgainst(serverLevel, player, 3600L);
 				}
 			}
-			// Drop carried item if any
+			// Drop carried item if any (skip temporary larva-care visual food sample)
 			ItemStack carried = getCarryingItem();
-			if (!carried.isEmpty()) {
+			if (!carried.isEmpty() && !this.carryingLarvaFood) {
 				spawnAtLocation(carried.copy());
 				setCarryingItem(ItemStack.EMPTY);
 			}
@@ -896,6 +909,10 @@ public class AntEntity extends PathfinderMob {
 
 	public void alertColonyAgainst(ServerLevel level, Player player, long durationTicks) {
 		if (getLoyalty() == ColonyLoyalty.FORMICARIUM) {
+			return;
+		}
+		// Wild colonies respect the Empress Crown and remain peaceful (Royal Guards summoned during boss fight stay loyal to boss)
+		if (!this.empressGuard && vilum.firstmod.item.EmpressCrownItem.isWearingEmpressCrown(player)) {
 			return;
 		}
 		if (this.colonyId != null) {
@@ -1061,6 +1078,37 @@ public class AntEntity extends PathfinderMob {
 		this.maleLifespanTicks = 60;
 	}
 
+	public boolean isCarryingLarvaFood() {
+		return this.carryingLarvaFood;
+	}
+
+	public void setCarryingLarvaFood(boolean carryingLarvaFood) {
+		this.carryingLarvaFood = carryingLarvaFood;
+	}
+
+	public boolean isEmpressGuard() {
+		return this.empressGuard;
+	}
+
+	public void configureAsEmpressGuard(AntSpecies species, UUID empressUuid) {
+		configure(species, AntCaste.SOLDIER, ColonyLoyalty.WILD, null, null, null);
+		this.empressGuard = true;
+		this.empressOwnerUuid = empressUuid;
+		AttributeInstance maxHp = getAttribute(Attributes.MAX_HEALTH);
+		if (maxHp != null) {
+			maxHp.setBaseValue(10.0);
+		}
+		AttributeInstance dmg = getAttribute(Attributes.ATTACK_DAMAGE);
+		if (dmg != null) {
+			dmg.setBaseValue(2.0);
+		}
+		AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
+		if (speed != null) {
+			speed.setBaseValue(0.30);
+		}
+		this.setHealth(this.getMaxHealth());
+	}
+
 	@Override
 	protected SoundEvent getAmbientSound() {
 		return null;
@@ -1115,6 +1163,11 @@ public class AntEntity extends PathfinderMob {
 		}
 		tag.putInt("FertilizedDespawn", this.fertilizedDespawnTicks);
 		tag.putInt("MaleLifespan", this.maleLifespanTicks);
+		tag.putBoolean("CarryingLarvaFood", this.carryingLarvaFood);
+		tag.putBoolean("EmpressGuard", this.empressGuard);
+		if (this.empressOwnerUuid != null) {
+			tag.putUUID("EmpressOwnerUuid", this.empressOwnerUuid);
+		}
 	}
 
 	@Override
@@ -1137,6 +1190,9 @@ public class AntEntity extends PathfinderMob {
 		this.homePos = tag.contains("HomePos") ? BlockPos.of(tag.getLong("HomePos")) : null;
 		this.fertilizedDespawnTicks = tag.getInt("FertilizedDespawn");
 		this.maleLifespanTicks = tag.getInt("MaleLifespan");
+		this.carryingLarvaFood = tag.getBoolean("CarryingLarvaFood");
+		this.empressGuard = tag.getBoolean("EmpressGuard");
+		this.empressOwnerUuid = tag.hasUUID("EmpressOwnerUuid") ? tag.getUUID("EmpressOwnerUuid") : null;
 		// Always reset climb state on reload so ants never float if blocks changed while unloaded
 		setClimbFace(Direction.DOWN);
 		this.attachedBlockPos = null;

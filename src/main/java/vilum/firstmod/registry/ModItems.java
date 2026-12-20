@@ -12,7 +12,11 @@ import vilum.firstmod.colony.AntSpecies;
 import vilum.firstmod.item.AntAntibioticBottleItem;
 import vilum.firstmod.item.AntClawsItem;
 import vilum.firstmod.item.AntSpeciesSpawnEggItem;
+import vilum.firstmod.item.EmpressCrownItem;
+import vilum.firstmod.item.ImperialClockItem;
+import vilum.firstmod.item.ImperialLarvaBlockItem;
 import vilum.firstmod.item.PheromoneWandItem;
+import vilum.firstmod.item.RoyalJellyItem;
 import vilum.firstmod.item.TestTubeItem;
 
 public class ModItems {
@@ -39,6 +43,15 @@ public class ModItems {
 	public static final Item LEAFCUTTER_ANT_SPAWN_EGG = register("leafcutter_ant_spawn_egg",
 			new AntSpeciesSpawnEggItem(AntSpecies.LEAFCUTTER, new Item.Properties()));
 
+	public static final Item EMPRESS_CROWN = register("empress_crown",
+			new EmpressCrownItem(new Item.Properties()));
+
+	public static final Item ROYAL_JELLY = register("royal_jelly",
+			new RoyalJellyItem(new Item.Properties()));
+
+	public static final Item IMPERIAL_CLOCK = register("imperial_clock",
+			new ImperialClockItem(new Item.Properties()));
+
 	public static final CreativeModeTab ANTS_TAB = Registry.register(
 			BuiltInRegistries.CREATIVE_MODE_TAB,
 			Mymod.id("ants"),
@@ -55,6 +68,12 @@ public class ModItems {
 						output.accept(ANT_CLAWS);
 						output.accept(ANT_ANTIBIOTIC_BOTTLE);
 						output.accept(PHEROMONE_WAND);
+						output.accept(ImperialLarvaBlockItem.createForSpecies(AntSpecies.HARVESTER));
+						output.accept(ImperialLarvaBlockItem.createForSpecies(AntSpecies.PHARAOH));
+						output.accept(ImperialLarvaBlockItem.createForSpecies(AntSpecies.LEAFCUTTER));
+						output.accept(EMPRESS_CROWN);
+						output.accept(ROYAL_JELLY);
+						output.accept(IMPERIAL_CLOCK);
 						output.accept(HARVESTER_ANT_SPAWN_EGG);
 						output.accept(PHARAOH_ANT_SPAWN_EGG);
 						output.accept(LEAFCUTTER_ANT_SPAWN_EGG);

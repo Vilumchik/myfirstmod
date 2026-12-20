@@ -19,9 +19,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import vilum.firstmod.block.entity.FormicariumBlockEntity;
+import vilum.firstmod.block.entity.ImperialLarvaBlockEntity;
 import vilum.firstmod.colony.AntSpecies;
 import vilum.firstmod.colony.ColonyData;
 import vilum.firstmod.colony.ColonyLoyalty;
+import vilum.firstmod.colony.ColonyManager;
 import vilum.firstmod.colony.SquadMode;
 import vilum.firstmod.entity.AntEntity;
 
@@ -38,6 +40,8 @@ public class AntSquadGatherGoal extends Goal {
 	private final AntEntity ant;
 	private ItemEntity targetItem;
 	private BlockPos targetHarvestPos;
+	private BlockPos targetLarvaPos;
+	private int larvaSearchCooldown = 0;
 	private int searchCooldown = 0;
 	private int depositCooldown = 0;
 
@@ -65,6 +69,68 @@ public class AntSquadGatherGoal extends Goal {
 		}
 		BlockPos home = ant.getHomePos();
 		if (home == null) {
+			return;
+		}
+
+		ColonyData colony = ant.getColony(serverLevel);
+		boolean hasZone = colony != null && colony.hasWorkZone();
+
+		// 0. Priority: Tend any Imperial Larva placed inside our Work Zone (or within 16 blocks if no zone is set)!
+		if (this.targetLarvaPos != null) {
+			if (!(serverLevel.getBlockEntity(this.targetLarvaPos) instanceof ImperialLarvaBlockEntity larvaBe)
+					|| !larvaBe.needsCare()
+					|| (hasZone && !colony.isInsideWorkZone(this.targetLarvaPos))) {
+				this.targetLarvaPos = null;
+			}
+		}
+		if (this.targetLarvaPos == null && this.larvaSearchCooldown <= 0) {
+			this.larvaSearchCooldown = 25;
+			this.targetLarvaPos = hasZone
+					? findImperialLarvaInZone(serverLevel, colony.getWorkZoneMin(), colony.getWorkZoneMax())
+					: findImperialLarvaAroundHome(serverLevel, home);
+		} else if (this.larvaSearchCooldown > 0) {
+			this.larvaSearchCooldown--;
+		}
+
+		// If worker is carrying food specifically for the Imperial Larva, deliver it directly!
+		if (ant.isCarryingLarvaFood()) {
+			if (this.targetLarvaPos != null
+					&& serverLevel.getBlockEntity(this.targetLarvaPos) instanceof ImperialLarvaBlockEntity larvaBe
+					&& !larvaBe.isHatching()) {
+				if (ant.blockPosition().distSqr(this.targetLarvaPos) <= 4.5) {
+					larvaBe.receiveWorkerCare(serverLevel, home);
+					ant.setCarryingItem(ItemStack.EMPTY);
+					ant.setCarryingLarvaFood(false);
+					this.targetLarvaPos = null;
+				} else if (ant.getNavigation().isDone()) {
+					ant.getNavigation().moveTo(
+							this.targetLarvaPos.getX() + 0.5, this.targetLarvaPos.getY() + 0.25, this.targetLarvaPos.getZ() + 0.5, 1.25);
+				}
+				return;
+			} else {
+				// Larva finished or removed mid-trip -> refund food to colony and clear sample
+				if (colony != null) {
+					colony.addFood(6);
+					ColonyManager.get(serverLevel).setDirty();
+				}
+				ant.setCarryingItem(ItemStack.EMPTY);
+				ant.setCarryingLarvaFood(false);
+			}
+		}
+
+		// If an Imperial Larva needs care and worker is empty-handed, go fetch colony food from the Formicarium!
+		if (this.targetLarvaPos != null && ant.getCarryingItem().isEmpty() && colony != null && colony.getFoodStored() >= 10) {
+			if (ant.blockPosition().distSqr(home) <= 4.5) {
+				colony.addFood(-6);
+				ColonyManager.get(serverLevel).setDirty();
+				ant.setCarryingItem(colony.getSpecies().createLarvaCareFoodSample());
+				ant.setCarryingLarvaFood(true);
+				ant.playSound(SoundEvents.ITEM_PICKUP, 0.25f, 1.4f);
+				ant.getNavigation().moveTo(
+						this.targetLarvaPos.getX() + 0.5, this.targetLarvaPos.getY() + 0.25, this.targetLarvaPos.getZ() + 0.5, 1.25);
+			} else if (ant.getNavigation().isDone()) {
+				ant.getNavigation().moveTo(home.getX() + 0.5, home.getY() + 0.5, home.getZ() + 0.5, 1.25);
+			}
 			return;
 		}
 
@@ -103,9 +169,7 @@ public class AntSquadGatherGoal extends Goal {
 			return;
 		}
 
-		ColonyData colony = ant.getColony(serverLevel);
 		Item filterItem = resolveFilterItem(colony);
-		boolean hasZone = colony != null && colony.hasWorkZone();
 
 		// 2. Search for matching dropped items (strictly inside Work Zone if set!)
 		if (this.targetItem == null || !this.targetItem.isAlive()
@@ -327,5 +391,43 @@ public class AntSquadGatherGoal extends Goal {
 			}
 		}
 		return best;
+	}
+
+	@Nullable
+	private BlockPos findImperialLarvaInZone(ServerLevel level, BlockPos min, BlockPos max) {
+		BlockPos best = null;
+		double bestDist = Double.MAX_VALUE;
+		int minChunkX = min.getX() >> 4;
+		int maxChunkX = max.getX() >> 4;
+		int minChunkZ = min.getZ() >> 4;
+		int maxChunkZ = max.getZ() >> 4;
+		for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+			for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+				if (!level.hasChunk(cx, cz)) {
+					continue;
+				}
+				var chunk = level.getChunk(cx, cz);
+				for (var be : chunk.getBlockEntities().values()) {
+					if (be instanceof ImperialLarvaBlockEntity larvaBe && larvaBe.needsCare()) {
+						BlockPos pos = larvaBe.getBlockPos();
+						if (pos.getX() >= min.getX() && pos.getX() <= max.getX()
+								&& pos.getY() >= min.getY() && pos.getY() <= max.getY()
+								&& pos.getZ() >= min.getZ() && pos.getZ() <= max.getZ()) {
+							double d = ant.blockPosition().distSqr(pos);
+							if (d < bestDist) {
+								bestDist = d;
+								best = pos;
+							}
+						}
+					}
+				}
+			}
+		}
+		return best;
+	}
+
+	@Nullable
+	private BlockPos findImperialLarvaAroundHome(ServerLevel level, BlockPos center) {
+		return findImperialLarvaInZone(level, center.offset(-16, -4, -16), center.offset(16, 6, 16));
 	}
 }
