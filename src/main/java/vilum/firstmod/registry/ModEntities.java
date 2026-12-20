@@ -8,6 +8,7 @@ import net.minecraft.world.entity.MobCategory;
 import vilum.firstmod.Mymod;
 import vilum.firstmod.entity.AntEmpressEntity;
 import vilum.firstmod.entity.AntEntity;
+import vilum.firstmod.entity.EmpressVfxEntity;
 import vilum.firstmod.entity.FormicAcidPoolEntity;
 import vilum.firstmod.entity.FormicAcidProjectile;
 
@@ -46,6 +47,16 @@ public class ModEntities {
 			EntityType.Builder.<FormicAcidPoolEntity>of(FormicAcidPoolEntity::new, MobCategory.MISC)
 					.sized(2.4f, 0.25f)
 					.clientTrackingRange(8)
+					.updateInterval(10)
+					.build()
+	);
+
+	public static final EntityType<EmpressVfxEntity> EMPRESS_VFX = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE,
+			Mymod.id("empress_vfx"),
+			EntityType.Builder.<EmpressVfxEntity>of(EmpressVfxEntity::new, MobCategory.MISC)
+					.sized(1.0f, 0.25f)
+					.clientTrackingRange(10)
 					.updateInterval(10)
 					.build()
 	);

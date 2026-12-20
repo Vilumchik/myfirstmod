@@ -1,13 +1,10 @@
 package vilum.firstmod.entity;
 
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,15 +13,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import org.joml.Vector3f;
+import vilum.firstmod.registry.ModEffects;
 import vilum.firstmod.registry.ModEntities;
+import vilum.firstmod.registry.ModParticles;
 
 /**
  * Ballistic Formic Acid Glob fired in a fan barrage by the Ant Empress.
- * Never destroys or alters blocks — spawns a temporary FormicAcidPoolEntity on impact.
+ * Uses custom ACID_DROPLET particles + custom FormicAcidEffect + crisp pressurized acid hiss (zero vanilla slime/poison!).
+ * Never breaks or modifies blocks.
  */
 public class FormicAcidProjectile extends ThrowableProjectile {
-	private static final DustParticleOptions TRAIL_DUST = new DustParticleOptions(new Vector3f(0.55f, 0.92f, 0.20f), 1.0f);
 
 	public FormicAcidProjectile(EntityType<? extends FormicAcidProjectile> type, Level level) {
 		super(type, level);
@@ -48,9 +46,10 @@ public class FormicAcidProjectile extends ThrowableProjectile {
 	public void tick() {
 		super.tick();
 		if (this.level().isClientSide) {
-			this.level().addParticle(TRAIL_DUST, this.getX(), this.getY(), this.getZ(), 0.0, 0.01, 0.0);
 			if (this.tickCount % 2 == 0) {
-				this.level().addParticle(ParticleTypes.ITEM_SLIME, this.getX(), this.getY(), this.getZ(), 0.0, 0.0, 0.0);
+				this.level().addParticle(ModParticles.ACID_DROPLET,
+						this.getX(), this.getY() + 0.12, this.getZ(),
+						(this.random.nextDouble() - 0.5) * 0.04, 0.02, (this.random.nextDouble() - 0.5) * 0.04);
 			}
 		} else if (this.tickCount > 120) {
 			this.discard();
@@ -75,8 +74,8 @@ public class FormicAcidProjectile extends ThrowableProjectile {
 			Entity target = result.getEntity();
 			LivingEntity owner = this.getOwner() instanceof LivingEntity le ? le : null;
 			if (target instanceof LivingEntity victim) {
-				victim.hurt(owner != null ? this.damageSources().mobProjectile(this, owner) : this.damageSources().magic(), 4.5f);
-				victim.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0));
+				victim.hurt(owner != null ? this.damageSources().mobProjectile(this, owner) : this.damageSources().magic(), 3.5f);
+				victim.addEffect(new MobEffectInstance(ModEffects.FORMIC_ACID, 80, 0));
 			}
 			spawnAcidSplash(serverLevel, result.getLocation().x, target.getY() + 0.02, result.getLocation().z);
 			this.discard();
@@ -104,7 +103,8 @@ public class FormicAcidProjectile extends ThrowableProjectile {
 		LivingEntity owner = this.getOwner() instanceof LivingEntity le ? le : null;
 		FormicAcidPoolEntity pool = FormicAcidPoolEntity.create(level, x, y, z, owner);
 		level.addFreshEntity(pool);
-		level.sendParticles(ParticleTypes.ITEM_SLIME, x, y + 0.15, z, 10, 0.45, 0.15, 0.45, 0.08);
-		level.playSound(null, x, y, z, SoundEvents.SLIME_SQUISH, SoundSource.HOSTILE, 0.65f, 1.35f);
+		level.sendParticles(ModParticles.ACID_DROPLET, x, y + 0.15, z, 8, 0.35, 0.12, 0.35, 0.06);
+		// Subtle pressurized acid sizzle (thematic biological hiss, zero wet slime sound!)
+		level.playSound(null, x, y, z, SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.28f, 1.85f);
 	}
 }

@@ -28,9 +28,11 @@ import vilum.firstmod.registry.ModArmorMaterials;
 import vilum.firstmod.registry.ModBlockEntities;
 import vilum.firstmod.registry.ModBlocks;
 import vilum.firstmod.registry.ModDataComponents;
+import vilum.firstmod.registry.ModEffects;
 import vilum.firstmod.registry.ModEntities;
 import vilum.firstmod.registry.ModItems;
 import vilum.firstmod.registry.ModMenus;
+import vilum.firstmod.registry.ModParticles;
 import vilum.firstmod.registry.ModRecipes;
 import vilum.firstmod.registry.ModSounds;
 import vilum.firstmod.worldgen.AntHillSize;
@@ -47,6 +49,8 @@ public class Mymod implements ModInitializer {
 	public void onInitialize() {
 		ModDataComponents.register();
 		ModArmorMaterials.register();
+		ModEffects.register();
+		ModParticles.register();
 		ModBlocks.register();
 		ModBlockEntities.register();
 		ModEntities.register();

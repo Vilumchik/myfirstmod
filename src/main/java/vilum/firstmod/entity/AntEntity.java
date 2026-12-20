@@ -282,11 +282,19 @@ public class AntEntity extends PathfinderMob {
 		if (getLoyalty() == ColonyLoyalty.FORMICARIUM && getTarget() instanceof Player) {
 			setTarget(null);
 		}
+		// Keep Empress Crown attribute aura cleanly synced (removes buff if owner unequips crown or moves >24 blocks away)
+		if (getLoyalty() == ColonyLoyalty.FORMICARIUM && this.tickCount % 40 == 0 && this.level() instanceof ServerLevel sl) {
+			Player owner = getOwner(sl);
+			boolean crownActive = owner != null && owner.isAlive()
+					&& vilum.firstmod.item.EmpressCrownItem.isWearingEmpressCrown(owner)
+					&& this.distanceToSqr(owner) <= 25.0 * 25.0;
+			vilum.firstmod.item.EmpressCrownItem.applyCrownAuraToAnt(this, crownActive);
+		}
 		// Royal Guard soldiers summoned by the Ant Empress vanish cleanly if their Empress is defeated
 		if (this.empressGuard && this.tickCount % 20 == 0 && this.level() instanceof ServerLevel guardLevel) {
 			Entity boss = this.empressOwnerUuid != null ? guardLevel.getEntity(this.empressOwnerUuid) : null;
 			if (!(boss instanceof AntEmpressEntity empress) || !empress.isAlive()) {
-				guardLevel.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.2, getZ(), 6, 0.15, 0.15, 0.15, 0.02);
+				guardLevel.sendParticles(vilum.firstmod.registry.ModParticles.ROYAL_SPORE, getX(), getY() + 0.2, getZ(), 5, 0.15, 0.15, 0.15, 0.02);
 				this.discard();
 				return;
 			}

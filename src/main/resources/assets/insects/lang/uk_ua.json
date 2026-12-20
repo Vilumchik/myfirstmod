@@ -8,6 +8,8 @@
   "entity.insects.ant_empress.leafcutter": "Імператриця мурах-листорізів",
   "entity.insects.formic_acid_projectile": "Згусток мурашиної кислоти",
   "entity.insects.formic_acid_pool": "Калюжа мурашиної кислоти",
+  "entity.insects.empress_vfx": "Імператорська хвиля",
+  "effect.insects.formic_acid": "Опік мурашиною кислотою",
 
   "ant_species.insects.harvester": "Мураха-жнець",
   "ant_species.insects.pharaoh": "Червона фараонова мураха",
@@ -153,5 +155,9 @@
   "message.insects.larva_not_found": "У радіусі 24 блоків немає жодної Імператорської личинки.",
 
   "subtitles.insects.entity.ant.hurt": "Мураха стрекоче",
-  "subtitles.insects.entity.ant.death": "Мураха гине"
+  "subtitles.insects.entity.ant.death": "Мураха гине",
+  "subtitles.insects.entity.empress.hurt": "Імператриця мурах стрекоче",
+  "subtitles.insects.entity.empress.death": "Імператриця мурах гине",
+  "subtitles.insects.entity.empress.roar": "Імператриця мурах реве",
+  "subtitles.insects.entity.empress.chitter": "Імператриця мурах клацає жвалами"
 }

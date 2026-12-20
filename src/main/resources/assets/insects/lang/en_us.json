@@ -8,6 +8,8 @@
   "entity.insects.ant_empress.leafcutter": "Leafcutter Ant Empress",
   "entity.insects.formic_acid_projectile": "Formic Acid Glob",
   "entity.insects.formic_acid_pool": "Formic Acid Pool",
+  "entity.insects.empress_vfx": "Imperial Shockwave",
+  "effect.insects.formic_acid": "Formic Acid Burn",
 
   "ant_species.insects.harvester": "Harvester Ant",
   "ant_species.insects.pharaoh": "Red Pharaoh Ant",
@@ -153,5 +155,9 @@
   "message.insects.larva_not_found": "No Imperial Larva block found within 24 blocks.",
 
   "subtitles.insects.entity.ant.hurt": "Ant stridulates",
-  "subtitles.insects.entity.ant.death": "Ant dies"
+  "subtitles.insects.entity.ant.death": "Ant dies",
+  "subtitles.insects.entity.empress.hurt": "Ant Empress stridulates",
+  "subtitles.insects.entity.empress.death": "Ant Empress falls",
+  "subtitles.insects.entity.empress.roar": "Ant Empress roars",
+  "subtitles.insects.entity.empress.chitter": "Ant Empress chitters"
 }

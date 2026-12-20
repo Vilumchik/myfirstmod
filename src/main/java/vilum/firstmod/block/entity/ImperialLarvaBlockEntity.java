@@ -23,8 +23,10 @@ import vilum.firstmod.colony.ColonyLoyalty;
 import vilum.firstmod.colony.ColonyManager;
 import vilum.firstmod.entity.AntEmpressEntity;
 import vilum.firstmod.entity.AntEntity;
+import vilum.firstmod.entity.EmpressVfxEntity;
 import vilum.firstmod.registry.ModBlockEntities;
 import vilum.firstmod.registry.ModEntities;
+import vilum.firstmod.registry.ModParticles;
 import vilum.firstmod.registry.ModSounds;
 
 import java.util.HashSet;
@@ -171,9 +173,9 @@ public class ImperialLarvaBlockEntity extends BlockEntity {
 		if (be.hatchingCountdown >= 0) {
 			be.hatchingCountdown--;
 			if (be.hatchingCountdown % 8 == 0) {
-				serverLevel.sendParticles(ParticleTypes.WAX_ON,
+				serverLevel.sendParticles(ModParticles.ROYAL_SPORE,
 						pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5,
-						8, 0.35, 0.35, 0.35, 0.04);
+						6, 0.35, 0.35, 0.35, 0.04);
 				serverLevel.playSound(null, pos, SoundEvents.TURTLE_EGG_CRACK, SoundSource.BLOCKS, 0.9f, 0.75f);
 			}
 			if (be.hatchingCountdown <= 0) {
@@ -191,18 +193,18 @@ public class ImperialLarvaBlockEntity extends BlockEntity {
 				be.setChanged();
 			}
 
-			// Subtle golden/royal nourishment shimmer while tended
+			// Subtle custom golden royal nourishment shimmer while tended
 			if (be.growthTicks % 30 == 0) {
-				serverLevel.sendParticles(ParticleTypes.WAX_ON,
+				serverLevel.sendParticles(ModParticles.ROYAL_SPORE,
 						pos.getX() + 0.5, pos.getY() + 0.45, pos.getZ() + 0.5,
-						2, 0.28, 0.2, 0.28, 0.01);
+						2, 0.25, 0.18, 0.25, 0.01);
 			}
 
 			// Extra anticipation sparkles during final minute before awakening
 			if (be.isAlarmWindow() && be.growthTicks % 15 == 0) {
-				serverLevel.sendParticles(ParticleTypes.END_ROD,
+				serverLevel.sendParticles(ModParticles.CHITIN_SPARK,
 						pos.getX() + 0.5, pos.getY() + 0.75, pos.getZ() + 0.5,
-						2, 0.25, 0.25, 0.25, 0.015);
+						2, 0.25, 0.25, 0.25, 0.02);
 			}
 
 			if (be.growthTicks >= TOTAL_GROWTH_TICKS) {
@@ -244,15 +246,13 @@ public class ImperialLarvaBlockEntity extends BlockEntity {
 		// 2. Replace the cocoon block cleanly with air (zero surrounding block damage!)
 		level.removeBlock(pos, false);
 
-		// 3. Dramatic awakening visuals & sound
-		level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
-				pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5,
-				45, 0.6, 0.5, 0.6, 0.15);
-		level.sendParticles(ParticleTypes.EXPLOSION,
-				pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5,
-				1, 0.0, 0.0, 0.0, 0.0);
-		level.playSound(null, pos, ModSounds.ANT_HURT, SoundSource.HOSTILE, 1.6f, 0.52f);
-		level.playSound(null, pos, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 0.8f, 1.35f);
+		// 3. Dramatic custom pixel-art awakening visuals & deep insect stridulation roar (zero vanilla totem/dragon!)
+		EmpressVfxEntity.spawn(level, EmpressVfxEntity.TYPE_AURA_PULSE,
+				pos.getX() + 0.5, pos.getY() + 0.05, pos.getZ() + 0.5, 26, 0.6f, 5.5f, 0.0f, false);
+		level.sendParticles(ModParticles.ROYAL_SPORE,
+				pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5,
+				26, 0.55, 0.4, 0.55, 0.08);
+		level.playSound(null, pos, ModSounds.EMPRESS_ROAR, SoundSource.HOSTILE, 1.5f, 1.0f);
 
 		// 4. Spawn the Ant Empress matching the exact species of the 3 Queens!
 		AntEmpressEntity empress = ModEntities.ANT_EMPRESS.create(level);
@@ -297,19 +297,18 @@ public class ImperialLarvaBlockEntity extends BlockEntity {
 			if (ant.getHomePos() != null) {
 				formicariumPositions.add(ant.getHomePos());
 			}
-			level.sendParticles(ParticleTypes.PORTAL,
+			level.sendParticles(ModParticles.ROYAL_SPORE,
 					ant.getX(), ant.getY() + 0.25, ant.getZ(),
-					6, 0.15, 0.15, 0.15, 0.05);
+					4, 0.12, 0.12, 0.12, 0.03);
 		}
 
 		int recalledCount = 0;
 		for (BlockPos fPos : formicariumPositions) {
 			if (level.isLoaded(fPos) && level.getBlockEntity(fPos) instanceof FormicariumBlockEntity formicarium) {
 				formicarium.recallSquad(level, null);
-				level.sendParticles(ParticleTypes.REVERSE_PORTAL,
-						fPos.getX() + 0.5, fPos.getY() + 0.7, fPos.getZ() + 0.5,
-						16, 0.35, 0.25, 0.35, 0.04);
-				level.playSound(null, fPos, SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 0.55f, 1.45f);
+				level.sendParticles(ModParticles.ROYAL_SPORE,
+						fPos.getX() + 0.5, fPos.getY() + 0.6, fPos.getZ() + 0.5,
+						10, 0.3, 0.2, 0.3, 0.03);
 				recalledCount++;
 			}
 		}
