@@ -217,6 +217,23 @@ public class AntEmpressEntity extends Monster {
 	}
 
 	@Override
+	public void setTarget(@Nullable LivingEntity target) {
+		if (target instanceof AntEmpressEntity || (target instanceof AntEntity ant && ant.isEmpressGuard())) {
+			return;
+		}
+		super.setTarget(target);
+	}
+
+	@Override
+	public boolean hurt(DamageSource source, float amount) {
+		Entity attacker = source.getEntity();
+		if (attacker instanceof AntEmpressEntity || (attacker instanceof AntEntity ant && ant.isEmpressGuard())) {
+			return false;
+		}
+		return super.hurt(source, amount);
+	}
+
+	@Override
 	public boolean canBeAffected(MobEffectInstance effect) {
 		if (effect.getEffect() == MobEffects.POISON || effect.getEffect().equals(ModEffects.FORMIC_ACID)) {
 			return false;
@@ -497,7 +514,7 @@ public class AntEmpressEntity extends Monster {
 					this.ox + this.radius + 1.0, this.oy + 1.5, this.oz + this.radius + 1.0);
 			List<LivingEntity> victims = level.getEntitiesOfClass(LivingEntity.class, box,
 					e -> e.isAlive()
-							&& e != empress
+							&& !(e instanceof AntEmpressEntity)
 							&& !(e instanceof AntEntity ant && ant.isEmpressGuard())
 							&& !this.alreadyHit.contains(e.getUUID()));
 			for (LivingEntity victim : victims) {
@@ -706,12 +723,6 @@ public class AntEmpressEntity extends Monster {
 				if (t == 0) {
 					level.playSound(null, this.empress.blockPosition(), ModSounds.EMPRESS_CHITTER, SoundSource.HOSTILE, 1.15f, 1.0f);
 				}
-				// At tick 10, lock direction and project crisp 3D golden chevron Dash Lane onto the ground!
-				if (t == 10 && this.dashDir.lengthSqr() > 0.01) {
-					EmpressVfxEntity.spawn(level, EmpressVfxEntity.TYPE_DASH_LANE,
-							this.empress.getX(), this.empress.getY(), this.empress.getZ(),
-							16, 1.65f, 8.6f, this.lockedDashYaw, this.empress.getPhase() >= 2);
-				}
 				return;
 			}
 
@@ -729,7 +740,7 @@ public class AntEmpressEntity extends Monster {
 				}
 
 				List<LivingEntity> hits = level.getEntitiesOfClass(LivingEntity.class, this.empress.getBoundingBox().inflate(0.5),
-						e -> e.isAlive() && e != this.empress
+						e -> e.isAlive() && !(e instanceof AntEmpressEntity)
 								&& !(e instanceof AntEntity ant && ant.isEmpressGuard())
 								&& !this.dashHitSet.contains(e.getUUID()));
 				for (LivingEntity victim : hits) {
@@ -760,11 +771,6 @@ public class AntEmpressEntity extends Monster {
 			if (t < 16) {
 				if (t == 0) {
 					level.playSound(null, this.empress.blockPosition(), ModSounds.EMPRESS_CHITTER, SoundSource.HOSTILE, 0.95f, 1.1f);
-				}
-				if (t % 3 == 0) {
-					level.sendParticles(ModParticles.ACID_DROPLET,
-							this.empress.getX(), this.empress.getY() + 2.1, this.empress.getZ(),
-							3, 0.55, 0.25, 0.55, 0.04);
 				}
 				return;
 			}
@@ -803,8 +809,6 @@ public class AntEmpressEntity extends Monster {
 
 			if (t == 0) {
 				level.playSound(null, this.empress.blockPosition(), ModSounds.EMPRESS_CHITTER, SoundSource.HOSTILE, 1.1f, 0.9f);
-				EmpressVfxEntity.spawn(level, EmpressVfxEntity.TYPE_AURA_PULSE,
-						this.empress.getX(), this.empress.getY(), this.empress.getZ(), 18, 2.4f, 0.7f, 0.0f, this.empress.getPhase() >= 2);
 			}
 
 			if (t == 20) {
@@ -833,12 +837,6 @@ public class AntEmpressEntity extends Monster {
 				}
 				if (t == 0) {
 					level.playSound(null, this.empress.blockPosition(), ModSounds.EMPRESS_CHITTER, SoundSource.HOSTILE, 1.05f, 0.92f);
-				}
-				// At tick 8, lock landing zone and project Mowzie-style 3D Leap Impact Sigil on the floor!
-				if (t == 8 && this.leapTargetPos.lengthSqr() > 0.01) {
-					EmpressVfxEntity.spawn(level, EmpressVfxEntity.TYPE_LEAP_SIGIL,
-							this.leapTargetPos.x, this.leapTargetPos.y, this.leapTargetPos.z,
-							28, 0.4f, 3.2f, 0.0f, this.empress.getPhase() >= 2);
 				}
 				return;
 			}
@@ -881,7 +879,7 @@ public class AntEmpressEntity extends Monster {
 
 			List<LivingEntity> victims = level.getEntitiesOfClass(LivingEntity.class,
 					this.empress.getBoundingBox().inflate(radius, 1.5, radius),
-					e -> e.isAlive() && e != this.empress
+					e -> e.isAlive() && !(e instanceof AntEmpressEntity)
 							&& !(e instanceof AntEntity ant && ant.isEmpressGuard())
 							&& e.distanceToSqr(this.empress) <= radius * radius + 1.0);
 			for (LivingEntity victim : victims) {
