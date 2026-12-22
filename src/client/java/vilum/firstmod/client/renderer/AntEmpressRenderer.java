@@ -44,8 +44,16 @@ public class AntEmpressRenderer extends MobRenderer<AntEmpressEntity, AntEmpress
 	}
 
 	@Override
+	protected float getShadowRadius(AntEmpressEntity entity) {
+		return entity.isBurrowed() ? 0.0f : 2.0f;
+	}
+
+	@Override
 	public void render(AntEmpressEntity entity, float entityYaw, float partialTicks,
 					   PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+		if (entity.isBurrowed() && entity.getAttackType() == AntEmpressEntity.ATTACK_NONE) {
+			return;
+		}
 		super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
 
 		// Render translucent Mowzie-style crescent mandible slash arc during Dash lunge!

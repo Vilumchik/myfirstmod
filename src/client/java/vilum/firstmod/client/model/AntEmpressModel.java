@@ -425,6 +425,8 @@ public class AntEmpressModel extends EntityModel<AntEmpressEntity> {
 			case AntEmpressEntity.ATTACK_LEAP -> animLeapSlam(animTime, entity);
 			case AntEmpressEntity.ATTACK_ROYAL_CALL -> animRoyalRoar(animTime, 34.0f, ageInTicks);
 			case AntEmpressEntity.ATTACK_PHASE_SHIFT -> animRoyalRoar(animTime, 35.0f, ageInTicks);
+			case AntEmpressEntity.ATTACK_BURROW_DOWN -> animBurrowDown(animTime, ageInTicks);
+			case AntEmpressEntity.ATTACK_EMERGE_UP -> animEmergeUp(animTime, ageInTicks);
 			default -> { }
 		}
 
@@ -615,6 +617,40 @@ public class AntEmpressModel extends EntityModel<AntEmpressEntity> {
 			this.legCoxa[0].zRot -= deg(42.0f) * rise;
 			this.legCoxa[3].zRot += deg(42.0f) * rise;
 		}
+	}
+
+	private void animBurrowDown(float t, float ageInTicks) {
+		float dive = EmpressPoseAnimator.segment(t, 0.0f, 10.0f, Ease.SINE_OUT);
+		float sink = EmpressPoseAnimator.segment(t, 4.0f, 24.0f, Ease.CUBIC_IN);
+		float dig = Mth.sin(ageInTicks * 2.2f);
+
+		this.bodyPivot.xRot += deg(38.0f) * dive;
+		this.bodyPivot.y += sink * 30.0f;
+		this.neckPivot.xRot += deg(18.0f) * dive;
+		this.mandibleL.yRot -= (deg(25.0f) + dig * deg(15.0f)) * dive;
+		this.mandibleR.yRot += (deg(25.0f) + dig * deg(15.0f)) * dive;
+
+		// Rapid digging scramble of all 6 legs
+		for (int i = 0; i < 6; i++) {
+			float sign = i < 3 ? 1.0f : -1.0f;
+			float phase = (i % 2 == 0) ? dig : -dig;
+			this.legCoxa[i].yRot += sign * phase * deg(28.0f) * dive;
+			this.legCoxa[i].zRot -= sign * Math.abs(phase) * deg(22.0f) * dive;
+		}
+	}
+
+	private void animEmergeUp(float t, float ageInTicks) {
+		float rise = EmpressPoseAnimator.segment(t, 0.0f, 18.0f, Ease.BACK_OUT);
+		float settle = EmpressPoseAnimator.pulse(t, 0.0f, 10.0f, Ease.SINE_OUT, 14.0f, 22.0f, Ease.SINE_IN_OUT);
+		float stridulate = Mth.sin(ageInTicks * 2.2f);
+
+		this.bodyPivot.y += (1.0f - rise) * 28.0f;
+		this.bodyPivot.xRot -= deg(32.0f) * settle;
+		this.neckPivot.xRot -= deg(18.0f) * settle;
+		this.mandibleL.yRot -= (deg(38.0f) + stridulate * deg(8.0f)) * settle;
+		this.mandibleR.yRot += (deg(38.0f) + stridulate * deg(8.0f)) * settle;
+		this.legCoxa[0].zRot -= deg(44.0f) * settle;
+		this.legCoxa[3].zRot += deg(44.0f) * settle;
 	}
 
 	@Override

@@ -70,6 +70,12 @@ public class AntEmpressEntity extends Monster {
 	public static final int ATTACK_LEAP = 4;
 	public static final int ATTACK_ROYAL_CALL = 5;
 	public static final int ATTACK_PHASE_SHIFT = 6;
+	public static final int ATTACK_BURROW_DOWN = 7;
+	public static final int ATTACK_EMERGE_UP = 8;
+
+	private static final double BURROW_TRIGGER_DIST = 28.0;
+	private static final double EMERGE_TRIGGER_DIST = 16.0;
+	private static final int NO_PLAYER_BURROW_DELAY = 60; // 3 seconds without nearby player -> burrow!
 
 	public static final byte EVENT_SHAKE_MEDIUM = 60;
 	public static final byte EVENT_SHAKE_HEAVY = 61;
@@ -97,6 +103,8 @@ public class AntEmpressEntity extends Monster {
 			SynchedEntityData.defineId(AntEmpressEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> DATA_CARAPACE_SHIELD =
 			SynchedEntityData.defineId(AntEmpressEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Boolean> DATA_BURROWED =
+			SynchedEntityData.defineId(AntEmpressEntity.class, EntityDataSerializers.BOOLEAN);
 
 	private final ServerBossEvent bossEvent = new ServerBossEvent(
 			Component.translatable("entity.insects.ant_empress"),
@@ -106,6 +114,7 @@ public class AntEmpressEntity extends Monster {
 
 	private float burstDamageAccum = 0.0f;
 	private int carapaceHardenTicks = 0;
+	private int noPlayerTicks = 0;
 
 	private final List<ShockwaveRing> activeShockwaves = new ArrayList<>();
 	private final List<UUID> summonedGuardIds = new ArrayList<>();
@@ -141,6 +150,7 @@ public class AntEmpressEntity extends Monster {
 		builder.define(DATA_ATTACK_TYPE, ATTACK_NONE);
 		builder.define(DATA_ATTACK_TICK, 0);
 		builder.define(DATA_CARAPACE_SHIELD, false);
+		builder.define(DATA_BURROWED, false);
 	}
 
 	@Override
@@ -179,6 +189,12 @@ public class AntEmpressEntity extends Monster {
 
 	public boolean isCarapaceShieldActive() { return this.entityData.get(DATA_CARAPACE_SHIELD); }
 	public void setCarapaceShieldActive(boolean active) { this.entityData.set(DATA_CARAPACE_SHIELD, active); }
+
+	public boolean isBurrowed() { return this.entityData.get(DATA_BURROWED); }
+	public void setBurrowed(boolean burrowed) {
+		this.entityData.set(DATA_BURROWED, burrowed);
+		this.bossEvent.setVisible(!burrowed);
+	}
 
 	private void updateBossBarName() {
 		if (this.hasCustomName()) {
@@ -226,11 +242,29 @@ public class AntEmpressEntity extends Monster {
 
 	@Override
 	public boolean hurt(DamageSource source, float amount) {
+		if (isBurrowed() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			return false;
+		}
 		Entity attacker = source.getEntity();
 		if (attacker instanceof AntEmpressEntity || (attacker instanceof AntEntity ant && ant.isEmpressGuard())) {
 			return false;
 		}
 		return super.hurt(source, amount);
+	}
+
+	@Override
+	public boolean isPushable() {
+		return !isBurrowed() && getAttackType() != ATTACK_BURROW_DOWN && getAttackType() != ATTACK_EMERGE_UP && super.isPushable();
+	}
+
+	@Override
+	public boolean isPickable() {
+		return !isBurrowed() && super.isPickable();
+	}
+
+	@Override
+	public boolean isInWall() {
+		return !isBurrowed() && super.isInWall();
 	}
 
 	@Override
@@ -315,6 +349,13 @@ public class AntEmpressEntity extends Monster {
 				|| getAttackType() == ATTACK_PHASE_SHIFT;
 		if (isCarapaceShieldActive() != shieldNow) {
 			setCarapaceShieldActive(shieldNow);
+		}
+
+		// Handle burrow-down & emerge-up transitions + underground regeneration when player leaves!
+		if (this.level() instanceof ServerLevel sl) {
+			if (handleBurrowLifecycle(sl)) {
+				return;
+			}
 		}
 
 		// Tick expanding jumpable shockwave damage rings (visualized by EmpressVfxEntity 3D ring!)
@@ -424,11 +465,130 @@ public class AntEmpressEntity extends Monster {
 		this.playSound(SoundEvents.SILVERFISH_STEP, 0.22f, 0.72f);
 	}
 
+	private boolean handleBurrowLifecycle(ServerLevel level) {
+		int active = getAttackType();
+
+		// 1. Currently burrowing down (24 ticks)
+		if (active == ATTACK_BURROW_DOWN) {
+			int t = getAttackTick();
+			setAttackTick(t + 1);
+			this.getNavigation().stop();
+			this.setDeltaMovement(0.0, this.getDeltaMovement().y, 0.0);
+			if (t % 5 == 0) {
+				level.sendParticles(ModParticles.CHITIN_SPARK,
+						this.getX(), this.getY() + 0.15, this.getZ(),
+						5, 0.9, 0.1, 0.9, 0.04);
+				level.playSound(null, this.blockPosition(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.HOSTILE, 0.7f, 0.75f);
+			}
+			if (t >= 24) {
+				setAttackType(ATTACK_NONE);
+				setAttackTick(0);
+				setBurrowed(true);
+				setTarget(null);
+			}
+			return true;
+		}
+
+		// 2. Currently emerging back up (22 ticks)
+		if (active == ATTACK_EMERGE_UP) {
+			int t = getAttackTick();
+			setAttackTick(t + 1);
+			this.getNavigation().stop();
+			this.setDeltaMovement(0.0, this.getDeltaMovement().y, 0.0);
+			if (t % 5 == 0) {
+				level.sendParticles(ModParticles.CHITIN_SPARK,
+						this.getX(), this.getY() + 0.25, this.getZ(),
+						6, 1.0, 0.2, 1.0, 0.06);
+			}
+			if (t >= 22) {
+				setAttackType(ATTACK_NONE);
+				setAttackTick(0);
+			}
+			return true;
+		}
+
+		// 3. Fully burrowed underground: regenerate health & wait for a player to come within 16 blocks!
+		if (isBurrowed()) {
+			this.getNavigation().stop();
+			this.setDeltaMovement(0.0, 0.0, 0.0);
+			this.setTarget(null);
+
+			// Regenerate +2.5 HP every 10 ticks (+5 HP/sec)
+			if (this.tickCount % 10 == 0 && this.getHealth() < this.getMaxHealth()) {
+				this.heal(2.5f);
+			}
+			// Subtle royal spore shimmer at burrow location so player can spot where she waits
+			if (this.tickCount % 18 == 0) {
+				level.sendParticles(ModParticles.ROYAL_SPORE,
+						this.getX(), this.getY() + 0.18, this.getZ(),
+						3, 0.65, 0.08, 0.65, 0.01);
+			}
+
+			// Check if any alive non-spectator player returned within 16 blocks
+			if (this.tickCount % 10 == 0) {
+				Player returning = findNearestAlivePlayer(level, EMERGE_TRIGGER_DIST);
+				if (returning != null) {
+					setBurrowed(false);
+					this.noPlayerTicks = 0;
+					setAttackType(ATTACK_EMERGE_UP);
+					setAttackTick(0);
+					if (!returning.isCreative()) {
+						setTarget(returning);
+					}
+					level.playSound(null, this.blockPosition(), ModSounds.EMPRESS_ROAR, SoundSource.HOSTILE, 1.4f, 0.95f);
+					level.playSound(null, this.blockPosition(), SoundEvents.WARDEN_STEP, SoundSource.HOSTILE, 1.2f, 0.7f);
+					EmpressVfxEntity.spawn(level, EmpressVfxEntity.TYPE_AURA_PULSE,
+							this.getX(), this.getY(), this.getZ(), 22, 0.8f, 4.8f, 0.0f, getPhase() >= 2);
+					level.broadcastEntityEvent(this, EVENT_SHAKE_MEDIUM);
+				}
+			}
+			return true;
+		}
+
+		// 4. Above ground & idle/neutral: if no player within 28 blocks for 3 seconds -> burrow underground!
+		if (active == ATTACK_NONE && this.onGround()) {
+			Player nearby = findNearestAlivePlayer(level, BURROW_TRIGGER_DIST);
+			if (nearby == null) {
+				this.noPlayerTicks++;
+				if (this.noPlayerTicks >= NO_PLAYER_BURROW_DELAY) {
+					this.noPlayerTicks = 0;
+					setAttackType(ATTACK_BURROW_DOWN);
+					setAttackTick(0);
+					setTarget(null);
+					this.getNavigation().stop();
+					level.playSound(null, this.blockPosition(), ModSounds.EMPRESS_CHITTER, SoundSource.HOSTILE, 1.0f, 0.85f);
+					return true;
+				}
+			} else {
+				this.noPlayerTicks = 0;
+			}
+		}
+		return false;
+	}
+
+	@Nullable
+	private Player findNearestAlivePlayer(ServerLevel level, double radius) {
+		double bestDistSq = radius * radius;
+		Player best = null;
+		for (ServerPlayer player : level.players()) {
+			if (!player.isAlive() || player.isSpectator()) {
+				continue;
+			}
+			double dSq = player.distanceToSqr(this);
+			if (dSq <= bestDistSq) {
+				bestDistSq = dSq;
+				best = player;
+			}
+		}
+		return best;
+	}
+
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
 		tag.putString("Species", getSpecies().id());
 		tag.putInt("Phase", getPhase());
+		tag.putBoolean("Burrowed", isBurrowed());
 		ListTag guardsTag = new ListTag();
 		for (UUID id : this.summonedGuardIds) {
 			CompoundTag g = new CompoundTag();
@@ -443,6 +603,7 @@ public class AntEmpressEntity extends Monster {
 		super.readAdditionalSaveData(tag);
 		setSpecies(AntSpecies.byId(tag.getString("Species")));
 		setPhase(Math.max(1, tag.getInt("Phase")));
+		setBurrowed(tag.getBoolean("Burrowed"));
 		this.summonedGuardIds.clear();
 		ListTag guardsTag = tag.getList("SummonedGuards", Tag.TAG_COMPOUND);
 		for (int i = 0; i < guardsTag.size(); i++) {
@@ -555,12 +716,22 @@ public class AntEmpressEntity extends Monster {
 
 		@Override
 		public boolean canUse() {
+			if (this.empress.isBurrowed()
+					|| this.empress.getAttackType() == ATTACK_BURROW_DOWN
+					|| this.empress.getAttackType() == ATTACK_EMERGE_UP) {
+				return false;
+			}
 			LivingEntity target = this.empress.getTarget();
 			return target != null && target.isAlive();
 		}
 
 		@Override
 		public boolean canContinueToUse() {
+			if (this.empress.isBurrowed()
+					|| this.empress.getAttackType() == ATTACK_BURROW_DOWN
+					|| this.empress.getAttackType() == ATTACK_EMERGE_UP) {
+				return false;
+			}
 			if (this.empress.getAttackType() != ATTACK_NONE) {
 				return true;
 			}
@@ -570,8 +741,11 @@ public class AntEmpressEntity extends Monster {
 
 		@Override
 		public void stop() {
-			this.empress.setAttackType(ATTACK_NONE);
-			this.empress.setAttackTick(0);
+			int cur = this.empress.getAttackType();
+			if (cur != ATTACK_BURROW_DOWN && cur != ATTACK_EMERGE_UP) {
+				this.empress.setAttackType(ATTACK_NONE);
+				this.empress.setAttackTick(0);
+			}
 			this.empress.getNavigation().stop();
 		}
 
