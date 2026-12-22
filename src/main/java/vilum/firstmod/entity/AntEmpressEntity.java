@@ -1,6 +1,8 @@
 package vilum.firstmod.entity;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -474,10 +476,13 @@ public class AntEmpressEntity extends Monster {
 			setAttackTick(t + 1);
 			this.getNavigation().stop();
 			this.setDeltaMovement(0.0, this.getDeltaMovement().y, 0.0);
-			if (t % 5 == 0) {
-				level.sendParticles(ModParticles.CHITIN_SPARK,
-						this.getX(), this.getY() + 0.15, this.getZ(),
-						5, 0.9, 0.1, 0.9, 0.04);
+			if (t % 4 == 0) {
+				BlockState below = level.getBlockState(this.blockPosition().below());
+				if (!below.isAir()) {
+					level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, below),
+							this.getX(), this.getY() + 0.15, this.getZ(),
+							8, 0.85, 0.12, 0.85, 0.08);
+				}
 				level.playSound(null, this.blockPosition(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.HOSTILE, 0.7f, 0.75f);
 			}
 			if (t >= 24) {
@@ -495,10 +500,13 @@ public class AntEmpressEntity extends Monster {
 			setAttackTick(t + 1);
 			this.getNavigation().stop();
 			this.setDeltaMovement(0.0, this.getDeltaMovement().y, 0.0);
-			if (t % 5 == 0) {
-				level.sendParticles(ModParticles.CHITIN_SPARK,
-						this.getX(), this.getY() + 0.25, this.getZ(),
-						6, 1.0, 0.2, 1.0, 0.06);
+			if (t % 4 == 0 && t < 16) {
+				BlockState below = level.getBlockState(this.blockPosition().below());
+				if (!below.isAir()) {
+					level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, below),
+							this.getX(), this.getY() + 0.2, this.getZ(),
+							10, 0.95, 0.2, 0.95, 0.12);
+				}
 			}
 			if (t >= 22) {
 				setAttackType(ATTACK_NONE);
@@ -507,7 +515,7 @@ public class AntEmpressEntity extends Monster {
 			return true;
 		}
 
-		// 3. Fully burrowed underground: regenerate health & wait for a player to come within 16 blocks!
+		// 3. Fully burrowed underground: regenerate health under a small 3D dirt mound (rendered by AntEmpressRenderer)
 		if (isBurrowed()) {
 			this.getNavigation().stop();
 			this.setDeltaMovement(0.0, 0.0, 0.0);
@@ -516,12 +524,6 @@ public class AntEmpressEntity extends Monster {
 			// Regenerate +2.5 HP every 10 ticks (+5 HP/sec)
 			if (this.tickCount % 10 == 0 && this.getHealth() < this.getMaxHealth()) {
 				this.heal(2.5f);
-			}
-			// Subtle royal spore shimmer at burrow location so player can spot where she waits
-			if (this.tickCount % 18 == 0) {
-				level.sendParticles(ModParticles.ROYAL_SPORE,
-						this.getX(), this.getY() + 0.18, this.getZ(),
-						3, 0.65, 0.08, 0.65, 0.01);
 			}
 
 			// Check if any alive non-spectator player returned within 16 blocks
@@ -537,8 +539,6 @@ public class AntEmpressEntity extends Monster {
 					}
 					level.playSound(null, this.blockPosition(), ModSounds.EMPRESS_ROAR, SoundSource.HOSTILE, 1.4f, 0.95f);
 					level.playSound(null, this.blockPosition(), SoundEvents.WARDEN_STEP, SoundSource.HOSTILE, 1.2f, 0.7f);
-					EmpressVfxEntity.spawn(level, EmpressVfxEntity.TYPE_AURA_PULSE,
-							this.getX(), this.getY(), this.getZ(), 22, 0.8f, 4.8f, 0.0f, getPhase() >= 2);
 					level.broadcastEntityEvent(this, EVENT_SHAKE_MEDIUM);
 				}
 			}

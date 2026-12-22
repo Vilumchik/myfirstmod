@@ -27,6 +27,7 @@ import vilum.firstmod.entity.AntEmpressEntity;
 public class AntEmpressRenderer extends MobRenderer<AntEmpressEntity, AntEmpressModel> {
 	private static final ResourceLocation CARAPACE_AURA_TEX = Mymod.id("textures/vfx/carapace_aura.png");
 	private static final ResourceLocation SLASH_ARC_TEX = Mymod.id("textures/vfx/mandible_slash.png");
+	private static final ResourceLocation BURROW_MOUND_TEX = Mymod.id("textures/block/ant_soil.png");
 
 	public AntEmpressRenderer(EntityRendererProvider.Context context) {
 		super(context, new AntEmpressModel(context.bakeLayer(AntEmpressModel.LAYER_LOCATION)), 2.0f);
@@ -45,13 +46,14 @@ public class AntEmpressRenderer extends MobRenderer<AntEmpressEntity, AntEmpress
 
 	@Override
 	protected float getShadowRadius(AntEmpressEntity entity) {
-		return entity.isBurrowed() ? 0.0f : 2.0f;
+		return entity.isBurrowed() ? 0.85f : 2.0f;
 	}
 
 	@Override
 	public void render(AntEmpressEntity entity, float entityYaw, float partialTicks,
 					   PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
 		if (entity.isBurrowed() && entity.getAttackType() == AntEmpressEntity.ATTACK_NONE) {
+			renderBurrowMound(entity, partialTicks, poseStack, buffer, packedLight);
 			return;
 		}
 		super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
@@ -83,6 +85,61 @@ public class AntEmpressRenderer extends MobRenderer<AntEmpressEntity, AntEmpress
 				}
 			}
 		}
+	}
+
+	private void renderBurrowMound(AntEmpressEntity entity, float partialTicks,
+								   PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+		float pulse = 1.0f + Mth.sin((entity.tickCount + partialTicks) * 0.12f) * 0.035f;
+		poseStack.pushPose();
+		poseStack.scale(1.0f, pulse, 1.0f);
+		VertexConsumer vc = buffer.getBuffer(RenderType.entitySolid(BURROW_MOUND_TEX));
+		PoseStack.Pose pose = poseStack.last();
+
+		// 3-tier compact Minecraft dirt mound (zero block modification!)
+		drawLitBox(vc, pose, packedLight, -0.82f, 0.0f, -0.82f, 0.82f, 0.22f, 0.82f);
+		drawLitBox(vc, pose, packedLight, -0.56f, 0.22f, -0.56f, 0.56f, 0.40f, 0.56f);
+		drawLitBox(vc, pose, packedLight, -0.30f, 0.40f, -0.30f, 0.30f, 0.52f, 0.30f);
+		poseStack.popPose();
+	}
+
+	private static void drawLitBox(VertexConsumer vc, PoseStack.Pose pose, int packedLight,
+								   float x0, float y0, float z0, float x1, float y1, float z1) {
+		// Top (+Y)
+		litV(vc, pose, packedLight, x0, y1, z1, 0, 1, 0, 1, 0, 255);
+		litV(vc, pose, packedLight, x1, y1, z1, 1, 1, 0, 1, 0, 255);
+		litV(vc, pose, packedLight, x1, y1, z0, 1, 0, 0, 1, 0, 255);
+		litV(vc, pose, packedLight, x0, y1, z0, 0, 0, 0, 1, 0, 255);
+		// North (-Z)
+		litV(vc, pose, packedLight, x1, y0, z0, 0, 1, 0, 0, -1, 215);
+		litV(vc, pose, packedLight, x0, y0, z0, 1, 1, 0, 0, -1, 215);
+		litV(vc, pose, packedLight, x0, y1, z0, 1, 0, 0, 0, -1, 215);
+		litV(vc, pose, packedLight, x1, y1, z0, 0, 0, 0, 0, -1, 215);
+		// South (+Z)
+		litV(vc, pose, packedLight, x0, y0, z1, 0, 1, 0, 0, 1, 215);
+		litV(vc, pose, packedLight, x1, y0, z1, 1, 1, 0, 0, 1, 215);
+		litV(vc, pose, packedLight, x1, y1, z1, 1, 0, 0, 0, 1, 215);
+		litV(vc, pose, packedLight, x0, y1, z1, 0, 0, 0, 0, 1, 215);
+		// West (-X)
+		litV(vc, pose, packedLight, x0, y0, z0, 0, 1, -1, 0, 0, 195);
+		litV(vc, pose, packedLight, x0, y0, z1, 1, 1, -1, 0, 0, 195);
+		litV(vc, pose, packedLight, x0, y1, z1, 1, 0, -1, 0, 0, 195);
+		litV(vc, pose, packedLight, x0, y1, z0, 0, 0, -1, 0, 0, 195);
+		// East (+X)
+		litV(vc, pose, packedLight, x1, y0, z1, 0, 1, 1, 0, 0, 195);
+		litV(vc, pose, packedLight, x1, y0, z0, 1, 1, 1, 0, 0, 195);
+		litV(vc, pose, packedLight, x1, y1, z0, 1, 0, 1, 0, 0, 195);
+		litV(vc, pose, packedLight, x1, y1, z1, 0, 0, 1, 0, 0, 195);
+	}
+
+	private static void litV(VertexConsumer vc, PoseStack.Pose pose, int packedLight,
+							 float x, float y, float z, float u, float v,
+							 float nx, float ny, float nz, int shade) {
+		vc.addVertex(pose, x, y, z)
+				.setColor(shade, shade, shade, 255)
+				.setUv(u, v)
+				.setOverlay(OverlayTexture.NO_OVERLAY)
+				.setLight(packedLight)
+				.setNormal(pose, nx, ny, nz);
 	}
 
 	private static void emit(VertexConsumer vc, PoseStack.Pose pose,
