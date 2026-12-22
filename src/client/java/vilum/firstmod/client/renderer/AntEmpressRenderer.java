@@ -29,8 +29,13 @@ public class AntEmpressRenderer extends MobRenderer<AntEmpressEntity, AntEmpress
 	private static final ResourceLocation SLASH_ARC_TEX = Mymod.id("textures/vfx/mandible_slash.png");
 
 	public AntEmpressRenderer(EntityRendererProvider.Context context) {
-		super(context, new AntEmpressModel(context.bakeLayer(AntEmpressModel.LAYER_LOCATION)), 1.0f);
+		super(context, new AntEmpressModel(context.bakeLayer(AntEmpressModel.LAYER_LOCATION)), 2.0f);
 		this.addLayer(new CarapaceAuraLayer(this, new AntEmpressModel(context.bakeLayer(AntEmpressModel.LAYER_LOCATION))));
+	}
+
+	@Override
+	protected void scale(AntEmpressEntity entity, PoseStack poseStack, float partialTickTime) {
+		poseStack.scale(2.0f, 2.0f, 2.0f);
 	}
 
 	@Override
@@ -53,10 +58,10 @@ public class AntEmpressRenderer extends MobRenderer<AntEmpressEntity, AntEmpress
 				if (a > 6) {
 					float bodyRot = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
 					poseStack.pushPose();
-					poseStack.translate(0.0, 0.45, 0.0);
+					poseStack.translate(0.0, 0.9, 0.0);
 					poseStack.mulPose(Axis.YP.rotationDegrees(-bodyRot));
-					poseStack.translate(0.0, 0.0, 1.15 + p * 0.45);
-					float s = 1.35f + p * 0.35f;
+					poseStack.translate(0.0, 0.0, 2.3 + p * 0.9);
+					float s = 2.7f + p * 0.7f;
 					VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucent(SLASH_ARC_TEX));
 					PoseStack.Pose pose = poseStack.last();
 					int r = entity.getPhase() >= 2 ? 255 : 255;

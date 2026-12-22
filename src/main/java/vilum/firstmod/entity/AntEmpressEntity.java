@@ -125,7 +125,7 @@ public class AntEmpressEntity extends Monster {
 				.add(Attributes.ARMOR_TOUGHNESS, 2.0)
 				.add(Attributes.KNOCKBACK_RESISTANCE, 0.85)
 				.add(Attributes.FOLLOW_RANGE, 40.0)
-				.add(Attributes.STEP_HEIGHT, 1.1);
+				.add(Attributes.STEP_HEIGHT, 1.6);
 	}
 
 	@Override
@@ -591,11 +591,11 @@ public class AntEmpressEntity extends Monster {
 			this.empress.getLookControl().setLookAt(target, 30.0f, 30.0f);
 			double dist = Math.sqrt(this.empress.distanceToSqr(target));
 
-			if (dist > 3.2) {
+			if (dist > 4.2) {
 				this.empress.getNavigation().moveTo(target, this.empress.getPhase() >= 2 ? 1.12 : 0.98);
 			} else {
 				this.empress.getNavigation().stop();
-				if (this.meleeCooldown <= 0 && dist <= 3.1) {
+				if (this.meleeCooldown <= 0 && dist <= 4.1) {
 					this.meleeCooldown = 34;
 					this.empress.doHurtTarget(target);
 					// Crisp chitin mandible snap
@@ -710,7 +710,7 @@ public class AntEmpressEntity extends Monster {
 				if (t == 10 && this.dashDir.lengthSqr() > 0.01) {
 					EmpressVfxEntity.spawn(level, EmpressVfxEntity.TYPE_DASH_LANE,
 							this.empress.getX(), this.empress.getY(), this.empress.getZ(),
-							16, 0.95f, 7.6f, this.lockedDashYaw, this.empress.getPhase() >= 2);
+							16, 1.65f, 8.6f, this.lockedDashYaw, this.empress.getPhase() >= 2);
 				}
 				return;
 			}
@@ -763,8 +763,8 @@ public class AntEmpressEntity extends Monster {
 				}
 				if (t % 3 == 0) {
 					level.sendParticles(ModParticles.ACID_DROPLET,
-							this.empress.getX(), this.empress.getY() + 1.15, this.empress.getZ(),
-							3, 0.35, 0.2, 0.35, 0.04);
+							this.empress.getX(), this.empress.getY() + 2.1, this.empress.getZ(),
+							3, 0.55, 0.25, 0.55, 0.04);
 				}
 				return;
 			}
@@ -772,7 +772,7 @@ public class AntEmpressEntity extends Monster {
 			if (t == 16 && target != null) {
 				int count = this.empress.getPhase() >= 2 ? 5 : 3;
 				double spreadDeg = this.empress.getPhase() >= 2 ? 16.0 : 19.0;
-				Vec3 origin = new Vec3(this.empress.getX(), this.empress.getY() + 1.05, this.empress.getZ());
+				Vec3 origin = new Vec3(this.empress.getX(), this.empress.getY() + 2.0, this.empress.getZ());
 				Vec3 toTarget = target.position().add(0.0, 0.4, 0.0).subtract(origin);
 				double horizDist = Math.max(1.5, Math.sqrt(toTarget.x * toTarget.x + toTarget.z * toTarget.z));
 				double baseYaw = Math.atan2(toTarget.z, toTarget.x);

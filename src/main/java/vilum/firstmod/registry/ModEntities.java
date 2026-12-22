@@ -26,7 +26,7 @@ public class ModEntities {
 			BuiltInRegistries.ENTITY_TYPE,
 			Mymod.id("ant_empress"),
 			EntityType.Builder.<AntEmpressEntity>of(AntEmpressEntity::new, MobCategory.MONSTER)
-					.sized(1.45f, 1.0f)
+					.sized(2.9f, 2.0f)
 					.clientTrackingRange(10)
 					.build()
 	);
